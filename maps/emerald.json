@@ -1,0 +1,33 @@
+{
+  "id": "emerald",
+  "name": "Emerald Nebula",
+  "desc": "Green clouds full of golden stars.",
+  "skyU": 0.5,
+  "skyV": 0.5,
+  "mix": {
+    "ice": 0.15,
+    "rock": 0.7,
+    "iron": 0.15
+  },
+  "big": 0.15,
+  "density": 1.0,
+  "rock": "#a3bcae",
+  "fog": "#06181a",
+  "light": "#ffe0a0",
+  "lightDir": [
+    40,
+    40,
+    -70
+  ],
+  "sky": "assets/sky_emerald.jpg",
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}

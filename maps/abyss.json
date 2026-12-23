@@ -1,0 +1,33 @@
+{
+  "id": "abyss",
+  "name": "Black Hole Abyss",
+  "desc": "The classic run toward the event horizon.",
+  "sky": "assets/sky_abyss.jpg",
+  "skyU": 0.7,
+  "skyV": 0.56,
+  "mix": {
+    "ice": 0.1,
+    "rock": 0.75,
+    "iron": 0.15
+  },
+  "big": 0.16,
+  "density": 1,
+  "rock": "#b2b3cf",
+  "fog": "#070914",
+  "light": "#ffcf9a",
+  "lightDir": [
+    60,
+    30,
+    -80
+  ],
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}

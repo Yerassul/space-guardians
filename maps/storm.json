@@ -1,0 +1,33 @@
+{
+  "id": "storm",
+  "name": "Lightning Sea",
+  "desc": "Clouds that never stop flashing.",
+  "skyU": 0.5,
+  "skyV": 0.5,
+  "mix": {
+    "ice": 0.35,
+    "rock": 0.4,
+    "iron": 0.25
+  },
+  "big": 0.2,
+  "density": 1.2,
+  "rock": "#a49cc6",
+  "fog": "#0c081c",
+  "light": "#b9b4ff",
+  "lightDir": [
+    20,
+    50,
+    -70
+  ],
+  "sky": "assets/sky_storm.jpg",
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}

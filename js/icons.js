@@ -1,0 +1,65 @@
+// Every sign used on buttons and menus. 48x48, drawn by hand so they stay sharp at any size.
+const bullet=(x,y)=>`<g transform="translate(${x} ${y})"><path d="M0-15c4 4 5 8 5 12h-10c0-4 1-8 5-12z" fill="#fff0a8"/><rect x="-5" y="-3" width="10" height="13" fill="#ffc21f"/><rect x="-5" y="-3" width="3" height="13" fill="#ffe27a"/><rect x="-6" y="10" width="12" height="3.4" rx="1" fill="#c9860c"/></g>`;
+const line=(d,w=3.4)=>`<path d="${d}" fill="none" stroke="currentColor" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+const fill=d=>`<path d="${d}" fill="currentColor"/>`;
+const I={
+  // abilities, in their own colours
+  fire:`<g transform="rotate(38 24 24)">${bullet(13,29)}${bullet(25,22)}${bullet(37,29)}</g>`,
+  boost:`<path d="M25 3c1 9 13 14 13 27a14 14 0 0 1-28 0c0-7 4-10 6-15 1 4 3 6 5 7 2-6 1-12 4-19z" fill="#ff8a1f"/><path d="M25 17c1 6 8 9 8 16a9 9 0 0 1-18 0c0-4 2-6 4-9 1 2 2 3 3 4 2-3 2-7 3-11z" fill="#ffd23c"/><path d="M24 28c1 3 4 5 4 8a4.2 4.2 0 0 1-8.400 0c0-3 3-5 4.400-8z" fill="#fff6d0"/>`,
+  missile:`<g transform="rotate(45 24 24)"><path d="M24 2c5 5 6.500 10 6.500 15h-13c0-5 1.500-10 6.500-15z" fill="#ff5a4a"/><rect x="17.500" y="17" width="13" height="16" fill="#eef3fb"/><rect x="17.500" y="17" width="4" height="16" fill="#fff"/><path d="M17.500 24 10 35h7.500zM30.500 24 38 35h-7.500z" fill="#ff5a4a"/><circle cx="24" cy="23" r="2.600" fill="#3a5f96"/><path d="M19 35h10l-5 12z" fill="#ffb52e"/></g>`,
+  spike:`<g transform="rotate(45 24 24)"><path d="M24 1 36 33H12z" fill="#c3cfdf"/><path d="M24 1 24 33H12z" fill="#eef3fb"/><path d="M20.500 12c3 2 6 2 8 0l1.800 5c-4 2.600-8.500 2.600-11.600 0zM17 21c4.500 3 9.500 3 14 0l1.800 5c-5.500 3.500-12 3.500-17.600 0z" fill="#58708f"/><rect x="10" y="33" width="28" height="6" rx="1.500" fill="#e8b83f"/><rect x="17" y="39" width="14" height="6" fill="#7b8aa3"/></g>`,
+  warp:`<ellipse cx="24" cy="24" rx="20" ry="20" fill="none" stroke="#8d6bff" stroke-width="3" stroke-dasharray="26 8"/><ellipse cx="24" cy="24" rx="13.500" ry="13.500" fill="none" stroke="#c0a8ff" stroke-width="3" stroke-dasharray="18 7"/><path d="M17 15l9 9-9 9M26 15l9 9-9 9" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>`,
+  // modes
+  missions:`<circle cx="15" cy="33" r="10" fill="currentColor"/><path d="M3 36c8 1 18-3 24-10" stroke="#061022" stroke-width="2" fill="none"/>${line('M24 24C27 15 32 11 38 10')}<path d="M34 3v18" stroke="currentColor" stroke-width="3" stroke-linecap="round"/>${fill('M35 3h11l-3 4 3 4H35z')}`,
+  race:`<path d="M10 4v41" stroke="currentColor" stroke-width="4" stroke-linecap="round"/><path d="M12 6h30v22H12z" fill="none" stroke="currentColor" stroke-width="2.500"/>${[0,1,2,3,4].map(i=>[0,1,2].map(j=>(i+j)%2?'':`<rect x="${12+i*6}" y="${6+j*7.33}" width="6" height="7.330" fill="currentColor"/>`).join('')).join('')}`,
+  endless:line('M24 24c-4-6-8-9-12-9a9 9 0 0 0 0 18c4 0 8-3 12-9s8-9 12-9a9 9 0 0 1 0 18c-4 0-8-3-12-9z',4.2),
+  map:`<circle cx="24" cy="24" r="11" fill="currentColor"/><ellipse cx="24" cy="24" rx="22" ry="7" transform="rotate(-24 24 24)" fill="none" stroke="currentColor" stroke-width="3"/><path d="M14 28.400a11 11 0 0 0 20-8.800" fill="none" stroke="#061022" stroke-width="2.500"/><circle cx="41" cy="38" r="3.500" fill="currentColor"/>`,
+  seats:`<circle cx="24" cy="12" r="8" fill="currentColor"/>${fill('M9 43c0-12 5-19 15-19s15 7 15 19z')}`,
+  cargo:`<rect x="5" y="14" width="38" height="27" rx="3" fill="currentColor"/>${line('M17 14V8h14v6',3.600)}<path d="M15 14v27M33 14v27" stroke="#061022" stroke-width="3"/>`,
+  pad:`<circle cx="12" cy="12" r="6" fill="currentColor"/>${line('M12 26v16M12 26a8 8 0 0 0-8 8',3)}<circle cx="35" cy="34" r="10" fill="none" stroke="currentColor" stroke-width="3.600"/><circle cx="37" cy="12" r="6" fill="none" stroke="currentColor" stroke-width="3.600"/>`,
+  // mission types
+  deliver:`<path d="M24 4 43 13v22L24 44 5 35V13z" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linejoin="round"/>${line('M5 13l19 9 19-9M24 22v22')}${line('M14 8.500l19 9v7')}`,
+  collect:`<path d="M24 3 38 20 24 45 10 20z" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linejoin="round"/>${line('M10 20h28M24 3l-6 17 6 25 6-25z',2.4)}`,
+  gates:`<ellipse cx="24" cy="24" rx="15" ry="19" fill="none" stroke="currentColor" stroke-width="4.500"/>${line('M4 24h24M21 17l7 7-7 7')}`,
+  hunt:`<circle cx="24" cy="24" r="14" fill="none" stroke="currentColor" stroke-width="3.400"/>${line('M24 3v11M24 34v11M3 24h11M34 24h11')}<circle cx="24" cy="24" r="3" fill="currentColor"/>`,
+  survive:`<path d="M24 4 41 11v12c0 10-7 17-17 21C14 40 7 33 7 23V11z" fill="none" stroke="currentColor" stroke-width="3.400" stroke-linejoin="round"/>${line('M26 13l-8 12h12l-8 11')}`,
+  // interface
+  gear:`<path d="M24 16a8 8 0 1 0 0 16 8 8 0 0 0 0-16z" fill="none" stroke="currentColor" stroke-width="4"/>${line('M24 3v7M24 38v7M3 24h7M38 24h7M9 9l5 5M34 34l5 5M39 9l-5 5M14 34l-5 5',5)}`,
+  back:line('M30 8 14 24l16 16',5),next:line('M18 8l16 16-16 16',5),
+  pause:`<rect x="11" y="8" width="9" height="32" rx="2" fill="currentColor"/><rect x="28" y="8" width="9" height="32" rx="2" fill="currentColor"/>`,
+  play:fill('M13 6 41 24 13 42z'),again:line('M39 24a15 15 0 1 1-5-11M35 4v10H25',4.4),
+  home:line('M6 23 24 7l18 16M11 20v21h26V20M20 41V29h8v12'),
+  star:fill('M24 3l6.300 13.600 14.700 1.900-10.800 10.200 2.800 14.700L24 36.100l-13 7.300 2.800-14.700L3 18.500l14.700-1.900z'),
+  lock:`<rect x="9" y="21" width="30" height="22" rx="3" fill="currentColor"/>${line('M15 21v-6a9 9 0 0 1 18 0v6',4)}`,
+  clock:`<circle cx="24" cy="24" r="19" fill="none" stroke="currentColor" stroke-width="4"/>${line('M24 13v12l8 5',4)}`,
+  credit:`<circle cx="24" cy="24" r="19" fill="#ffc947"/><circle cx="24" cy="24" r="14" fill="none" stroke="#a86f0c" stroke-width="2.500"/><path d="M24 14l3 6.800 7.300.9-5.400 5 1.400 7.200L24 30.300l-6.300 3.600 1.400-7.200-5.400-5 7.300-.9z" fill="#a86f0c"/>`,
+  crystal:`<path d="M24 3 38 20 24 45 10 20z" fill="#49d8f2"/><path d="M24 3 24 45 10 20z" fill="#a8f2ff"/><path d="M10 20h28L24 25z" fill="#fff" opacity=".6"/>`,
+  sound:`${fill('M5 17h9L26 7v34L14 31H5z')}${line('M32 16c4 5 4 11 0 16M37 10c8 8 8 20 0 28')}`,mute:`${fill('M5 17h9L26 7v34L14 31H5z')}${line('M33 18l11 12M44 18 33 30')}`,
+  full:line('M6 17V6h11M31 6h11v11M42 31v11H31M17 42H6V31',4.4),
+  garage:line('M30 5a12 12 0 0 0-11 16L5 35a5.600 5.600 0 0 0 8 8l14-14A12 12 0 0 0 42 14l-7 7-7-2-2-7 7-7z',3.4),
+  hull:`<path d="M24 4 41 11v12c0 10-7 17-17 21C14 40 7 33 7 23V11z" fill="currentColor"/>`,
+  engine:fill('M12 5h24l4 17H8zM14 26h20l-3 7 2 2-9 10-9-10 2-2z'),cannon:`${fill('M4 28h12l4-4h16v8H22l-4 6H4z')}${line('M41 19l4-4M42 28h5M41 37l4 4')}`,
+  rack:fill('M12 4c4 4 5 8 5 12v18H7V16c0-4 1-8 5-12zM36 4c4 4 5 8 5 12v18H31V16c0-4 1-8 5-12zM7 38h10l-5 8zM31 38h10l-5 8z'),
+  core:`<circle cx="24" cy="24" r="7" fill="currentColor"/><g fill="none" stroke="currentColor" stroke-width="3"><ellipse cx="24" cy="24" rx="21" ry="8.500"/><ellipse cx="24" cy="24" rx="21" ry="8.500" transform="rotate(60 24 24)"/><ellipse cx="24" cy="24" rx="21" ry="8.500" transform="rotate(120 24 24)"/></g>`,
+  gem:`<path d="M13 7h22l9 12-20 24L4 19z" fill="#9fe6ff"/><path d="M4 19h40L24 43z" fill="#4fb4ee"/><path d="M13 7l5 12h12l5-12M18 19l6 24 6-24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/>`,
+  part:`<path d="M20 3h8l1.500 6 5 2.100 5.300-3.200 5.600 5.600-3.200 5.300 2.100 5L45 25" fill="none"/><path fill="#c9d6e8" fill-rule="evenodd" d="M20 3h8l1.300 6.200 4.600 1.900 5.300-3.400 5.600 5.600-3.400 5.300 1.900 4.600L45 20v8l-1.700.400-1.900 4.600 3.400 5.300-5.600 5.600-5.300-3.400-4.600 1.900L28 45h-8l-1.300-6.200-4.600-1.900-5.300 3.400-5.600-5.600 3.400-5.300-1.900-4.600L3 28v-8l1.700-.400 1.900-4.600-3.400-5.300 5.600-5.600 5.300 3.400 4.600-1.900zM24 16a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/>`,
+  ask:`${line('M15 17c0-6 4-10 9-10s10 4 10 9c0 7-10 7-10 15',5)}<circle cx="24" cy="41" r="3.400" fill="currentColor"/>`,
+  gift:`<path d="M5 15h38v9H5zM8 27h14v17H8zM26 27h14v17H26z" fill="currentColor"/>${line('M24 14c-4-9-14-10-13-3 .500 3 7 3 13 3zM24 14c4-9 14-10 13-3-.500 3-7 3-13 3z',3.4)}`,
+  ok:line('M8 25l11 11L40 12',6),
+  paint:`<path d="M6 8h30v12H6z" fill="currentColor"/>${line('M36 14h7v12H24v7',4)}<rect x="20" y="32" width="8" height="13" rx="2" fill="currentColor"/>`,
+  pirates:`<path d="M24 4c11 0 17 7 17 17 0 6-3 9-6 11v7H13v-7c-3-2-6-5-6-11C7 11 13 4 24 4z" fill="currentColor"/><g fill="#081730"><circle cx="16.500" cy="21" r="4.600"/><circle cx="31.500" cy="21" r="4.600"/><path d="M24 26l3 6h-6zM18 35h2.500v5H18zM27.500 35H30v5h-2.500zM22.700 35h2.600v5h-2.600z"/></g>`,
+  sprint:`${line('M8 12l12 12L8 36M22 12l12 12-12 12',6)}${line('M38 12v24',4)}`,
+  turn:`${line('M10 30a15 15 0 0 1 28 0',5)}${fill('M4 24l13 2-8 10zM44 24l-13 2 8 10z')}`,
+  shield:`<path d="M24 4 41 11v12c0 10-7 17-17 21C14 40 7 33 7 23V11z" fill="none" stroke="currentColor" stroke-width="4"/><path d="M24 12v24c-6-3-9-7-9-13v-7z" fill="currentColor"/>`,
+  phase:`<g fill="none" stroke="#7fe6ff" stroke-width="3.200"><path d="M24 6 34 38l-10-6-10 6z" fill="#7fe6ff"/><path d="M11 12 5 33M37 12l6 21" stroke-dasharray="4 4"/></g>`,
+  overdrive:`<path d="M27 2 9 27h12l-4 19 22-27H26z" fill="#ffb03a"/>`,
+  bulwark:`<path d="M24 3 42 10v13c0 11-8 18-18 22C14 41 6 34 6 23V10z" fill="#8fe38a"/><path d="M24 12v23M14 22h20" stroke="#123a22" stroke-width="5"/>`,
+  drill:`<g transform="rotate(45 24 24)"><path d="M24 1 36 33H12z" fill="#ffd873"/><path d="M17 20l13 5M20 11l8 3M14 28l19 6" stroke="#7a5a18" stroke-width="3"/><rect x="15" y="35" width="18" height="9" rx="2" fill="#c3cfdf"/></g>`,
+  drones:`<ellipse cx="24" cy="24" rx="20" ry="9" fill="none" stroke="#9fd0ff" stroke-width="2.600" stroke-dasharray="5 4" transform="rotate(-20 24 24)"/><path d="M24 15l6 9-6 9-6-9z" fill="#e8f2ff"/><circle cx="6" cy="30" r="5.500" fill="#59c8ff"/><circle cx="42" cy="18" r="5.500" fill="#59c8ff"/>`,
+  pulse:`<circle cx="24" cy="24" r="6" fill="#bcd8ff"/><g fill="none" stroke="#5f9dff" stroke-width="3.600"><circle cx="24" cy="24" r="13"/><circle cx="24" cy="24" r="20.500" stroke-dasharray="9 6"/></g>`,
+  flare:`<circle cx="24" cy="24" r="10" fill="#ffc93a"/><path d="M24 2v9M24 37v9M2 24h9M37 24h9M8.500 8.500l6.500 6.500M33 33l6.500 6.500M39.500 8.500 33 15M15 33l-6.500 6.500" stroke="#ff9a2a" stroke-width="4" stroke-linecap="round"/>`,
+  claws:`<g fill="none" stroke="#ff9a4a" stroke-width="5.500" stroke-linecap="round"><path d="M20 42C4 36 4 14 18 6c-3 7-2 11 3 14M28 42c16-6 16-28 2-36 3 7 2 11-3 14"/></g><path d="M24 24l5 7-5 7-5-7z" fill="#49d8f2"/>`,
+  bend:`<path d="M12 4h24v6L27 24l9 14v6H12v-6l9-14-9-14z" fill="none" stroke="#c08bff" stroke-width="4"/><path d="M16 11h16l-8 11zM24 30l8 11H16z" fill="#c08bff"/>`,
+};
+export const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 48 48" aria-hidden="true">${I[n]}</svg>`;
+export function fillIcons(root=document){for(const e of root.querySelectorAll('[data-i]')){e.innerHTML=icon(e.dataset.i)+e.innerHTML;e.removeAttribute('data-i');}}

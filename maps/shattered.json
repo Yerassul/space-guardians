@@ -1,0 +1,33 @@
+{
+  "id": "shattered",
+  "name": "Shattered World",
+  "desc": "Debris of a broken planet. Dense and heavy.",
+  "sky": "assets/sky_shattered.jpg",
+  "skyU": 0.49,
+  "skyV": 0.52,
+  "mix": {
+    "ice": 0.08,
+    "rock": 0.5,
+    "iron": 0.42
+  },
+  "big": 0.24,
+  "density": 1.3,
+  "rock": "#b59a88",
+  "fog": "#0b0814",
+  "light": "#ffb070",
+  "lightDir": [
+    0,
+    20,
+    -80
+  ],
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}

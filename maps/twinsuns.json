@@ -1,0 +1,33 @@
+{
+  "id": "twinsuns",
+  "name": "Twin Suns",
+  "desc": "A river of gas between two stars.",
+  "skyU": 0.5,
+  "skyV": 0.54,
+  "mix": {
+    "ice": 0.12,
+    "rock": 0.6,
+    "iron": 0.28
+  },
+  "big": 0.2,
+  "density": 1.15,
+  "rock": "#c2aeb4",
+  "fog": "#100a18",
+  "light": "#ffd08a",
+  "lightDir": [
+    -80,
+    20,
+    -50
+  ],
+  "sky": "assets/sky_twinsuns.jpg",
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}

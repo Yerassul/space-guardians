@@ -1,0 +1,33 @@
+{
+  "id": "graveyard",
+  "name": "Ship Graveyard",
+  "desc": "Old hulls drift in the fog. Pirates hide here.",
+  "skyU": 0.5,
+  "skyV": 0.58,
+  "mix": {
+    "ice": 0.1,
+    "rock": 0.4,
+    "iron": 0.5
+  },
+  "big": 0.18,
+  "density": 1.05,
+  "rock": "#9aa3a8",
+  "fog": "#1a262c",
+  "light": "#ffb887",
+  "lightDir": [
+    -20,
+    40,
+    -80
+  ],
+  "sky": "assets/sky_graveyard.jpg",
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}

@@ -1,0 +1,8 @@
+// scan the raw HDR frame for NaN/Inf: one such pixel becomes a big black square after bloom
+const {open}=require('./shot.cjs');(async()=>{const p=await open({viewport:{width:640,height:360}});
+await p.evaluate(async()=>{const T=await import('three');window.T3=T;window.RT=new T.WebGLRenderTarget(640,360,{type:T.FloatType,samples:4});const buf=new Float32Array(640*360*4);
+ window.scan=()=>{const g=__sg,r=g.renderer;r.setRenderTarget(RT);r.clear();r.render(g.scene,g.camera);r.readRenderTargetPixels(RT,0,0,640,360,buf);r.setRenderTarget(null);let n=0,neg=0,mx=0,at=null;for(let i=0;i<buf.length;i++){const v=buf[i];if(!Number.isFinite(v)){n++;at=at||[(i>>2)%640,360-((i>>2)/640|0)];}else{if(v<-1e-4)neg++;if(v>mx&&(i&3)!==3)mx=v;}}return{n,neg,mx,at};};
+ // which object makes it
+ window.blame=()=>{const o=[];const l=[];__sg.scene.traverse(m=>{if((m.isMesh||m.isPoints||m.isSprite||m.isLine)&&m.visible)l.push(m);});for(const m of l){const lay=m.layers.mask;m.layers.mask=0;if(!scan().n)o.push(m.type+':'+(m.geometry.type)+':'+m.material.type+':'+(m.parent&&m.parent.type)+':'+m.position.toArray().map(x=>x.toFixed(1)));m.layers.mask=lay;}return o.slice(0,5);};});
+for(const s of['scout','interceptor','hauler','breaker'])for(const m of['abyss','frozen','crimson','shattered']){const r=await p.evaluate(async([s,m])=>{const g=__sg;await g.setMap(m);g.setShip(s);g.start();let bad=0,neg=0,mx=0,who=null,first=-1;for(let i=0;i<70;i++){if(i==35)g.onPower('shield',g.shipRoot.position);g.step(i<20?.02:.09);if(g.state.mode!=='play')g.start();const q=scan();mx=Math.max(mx,q.mx);neg+=q.neg;if(q.n){bad++;if(first<0){first=i;who=[q.at,blame()];}}}return{bad,neg,mx:mx.toFixed(0),first,who};},[s,m]);console.log(s,m,JSON.stringify(r));}
+await p.done();})();

@@ -1,0 +1,33 @@
+{
+  "id": "frozen",
+  "name": "Frozen Rings",
+  "desc": "Mostly ice. Brittle, but it slows you down.",
+  "sky": "assets/sky_frozen.jpg",
+  "skyU": 0.6,
+  "skyV": 0.6,
+  "mix": {
+    "ice": 0.6,
+    "rock": 0.3,
+    "iron": 0.1
+  },
+  "big": 0.14,
+  "density": 1.05,
+  "rock": "#a9b9cf",
+  "fog": "#081521",
+  "light": "#d6ecff",
+  "lightDir": [
+    30,
+    40,
+    -80
+  ],
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}

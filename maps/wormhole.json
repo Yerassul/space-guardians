@@ -1,0 +1,33 @@
+{
+  "id": "wormhole",
+  "name": "Wormhole",
+  "desc": "A bright whirl that bends the starlight.",
+  "skyU": 0.5,
+  "skyV": 0.5,
+  "mix": {
+    "ice": 0.25,
+    "rock": 0.55,
+    "iron": 0.2
+  },
+  "big": 0.17,
+  "density": 1.1,
+  "rock": "#a9a6d6",
+  "fog": "#090a22",
+  "light": "#a9c4ff",
+  "lightDir": [
+    0,
+    20,
+    -80
+  ],
+  "sky": "assets/sky_wormhole.jpg",
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}

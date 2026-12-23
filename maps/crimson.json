@@ -1,0 +1,33 @@
+{
+  "id": "crimson",
+  "name": "Crimson Nebula",
+  "desc": "Iron-heavy field under a red dwarf.",
+  "sky": "assets/sky_crimson.jpg",
+  "skyU": 0.6,
+  "skyV": 0.6,
+  "mix": {
+    "ice": 0.08,
+    "rock": 0.6,
+    "iron": 0.32
+  },
+  "big": 0.18,
+  "density": 1.1,
+  "rock": "#b39aa6",
+  "fog": "#120714",
+  "light": "#ff9a8a",
+  "lightDir": [
+    20,
+    30,
+    -80
+  ],
+  "rules": {
+    "startHp": 1.0,
+    "abilities": [
+      "boost",
+      "fire",
+      "missile",
+      "spike",
+      "warp"
+    ]
+  }
+}
