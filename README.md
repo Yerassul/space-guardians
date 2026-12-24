@@ -1,4 +1,6 @@
 # Space Guardians
+Play: https://yerassul.github.io/space-guardians/ (phone or computer; can be installed, then works offline)
+
 Plain JS modules, Three.js 0.165 from a CDN, no build step for development. Serve the folder over http and open index.html.
 
 ## Play without the internet
