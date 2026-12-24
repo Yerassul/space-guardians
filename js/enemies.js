@@ -13,9 +13,12 @@ export function makeEnemies(scene,glow,fx){
   for(let i=0;i<44;i++){const m=new THREE.Mesh(bg,bm);m.visible=false;scene.add(m);bolts.push({m,v:new THREE.Vector3(),t:0});}let bi=0;
   for(let i=0;i<4;i++){const m=new THREE.Group();m.add(rocketMesh(0x3a3540,0xff5a2a));const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:0xff7a3a,blending:THREE.AdditiveBlending,depthWrite:false}));f.scale.set(2.6,2.6,1);f.position.z=.9;m.add(f);m.visible=false;scene.add(m);rockets.push({m,v:new THREE.Vector3(),t:0,puff:0});}
   function make(){const k={r:1.7,cls:'pirate',active:false,vx:0,vy:0,m:new THREE.Group(),models:[]};TYPES.forEach(([t],i)=>{k.models[i]=null;});k.bub=shieldMesh(4.4,0xff5a3a);k.m.add(k.bub);k.m.visible=false;scene.add(k.m);list.push(k);return k;}
+  const model=(k,i)=>{const g=cloneShip(TYPES[i][0],'pirate');g.rotation.y=Math.PI;g.scale.multiplyScalar(1.6);k.models[i]=new THREE.Group();k.models[i].add(g);k.m.add(k.models[i]);};
   const api={list,rockets,
+    // builds the pirates ahead of time, behind the loading screen
+    prep(){while(list.length<4)make();for(const k of list)TYPES.forEach((t,i)=>{if(!k.models[i])model(k,i);});},
     spawn(level=1){const k=list.find(o=>!o.active)||(list.length<4?make():null);if(!k)return null;const i=(Math.random()*TYPES.length)|0,[t,sh,hp,r]=TYPES[i];
-      if(!k.models[i]){const g=cloneShip(t,'pirate');g.rotation.y=Math.PI;g.scale.multiplyScalar(1.6);k.models[i]=new THREE.Group();k.models[i].add(g);k.m.add(k.models[i]);}k.models.forEach((g,j)=>g&&(g.visible=j===i));k.body=k.models[i];
+      if(!k.models[i])model(k,i);k.models.forEach((g,j)=>g&&(g.visible=j===i));k.body=k.models[i];
       Object.assign(k,{active:true,r,sh:sh*level,sh0:sh*level,hp:hp*level,hp0:hp*level,t:0,stay:rand(17,23),x:rand(-20,20),y:rand(-8,9),z:-430,vx:0,vy:0,hold:-rand(44,68),tx:0,ty:0,think:0,fire:rand(1.4,2.6),shots:0,rk:rand(6,11),hit:0,ph:rand(0,6),spin:0,jam:0});k.m.visible=true;return k;},
     rocket(x,y,z){const r=rockets.find(o=>!o.m.visible);if(!r)return false;r.m.position.set(x,y,z);r.v.set(0,0,34);r.t=0;r.m.visible=true;return true;},
     // returns 'shield' when the shield has just gone, 'dead' when the ship has

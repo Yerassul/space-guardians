@@ -30,12 +30,3 @@ export function makeFireworks(scene){
       for(const s of shells){s.t+=dt;const x=s.x+s.vx*s.t,y=s.y+s.vy*s.t*(1-s.t*.28);spark(x,y,s.z,rand(-1,1),rand(-6,-2),0,gold,.4,.9,1);if(s.t>s.T){s.done=true;burst(x,y,s.z,s.k);}}shells=shells.filter(s=>!s.done);
       if(hi>lo){for(const [k,n] of [['position',3],['vel',3],['a',4],['col',3]]){const b=geo.attributes[k];b.clearUpdateRanges();b.addUpdateRange(lo*n,(hi-lo)*n);b.needsUpdate=true;}}
       }};}
-// A crowd: many small claps and a few voices going "woo". Made once, then played.
-let crowd=null;
-export function cheer(ac,vol=.5){
-  if(!crowd){const sr=ac.sampleRate,L=sr*4.6|0,b=ac.createBuffer(2,L,sr);
-    for(let ch=0;ch<2;ch++){const d=b.getChannelData(ch);
-      for(let i=0;i<620;i++){const t=.05+Math.pow(Math.random(),1.25)*4.2,s=t*sr|0,n=rand(.006,.014)*sr|0,g=rand(.05,.2)*(t<.4?t/.4:t>3?Math.max(0,(4.5-t)/1.5):1),f=rand(.28,.62);let y=0,z=0;for(let j=0;j<n*3&&s+j<L;j++){const w=Math.random()*2-1;y+=(w-y)*f;z+=(y-z)*.09;d[s+j]+=(y-z)*g*Math.exp(-j/n);}}
-      for(let k=0;k<7;k++){const t0=rand(.1,.9),dur=rand(1,1.7),f0=rand(210,330)*(k%2?1.5:1),g=.028;let ph=0,l1=0,l2=0,b1=0;for(let j=0;j<dur*sr;j++){const q=j/(dur*sr),f=f0*(1+.75*Math.sin(Math.min(1,q*1.5)*Math.PI*.62)-.25*q)*(1+.012*Math.sin(j/sr*34));ph+=f/sr;const w=((ph%1)*2-1)*.8+(Math.random()-.5)*.25,c=2*Math.sin(Math.PI*(420+380*Math.sin(q*3.1))/sr);l1+=c*b1;const hp=w-l1-.35*b1;b1+=c*hp;l2+=(l1-l2)*.5;const s=(t0*sr|0)+j;if(s<L)d[s]+=l2*g*Math.sin(Math.min(1,q*7)*1.57)*Math.min(1,(1-q)*3);}}}
-    crowd=b;}
-  const s=ac.createBufferSource(),g=ac.createGain();s.buffer=crowd;g.gain.value=vol;s.connect(g).connect(ac.destination);s.start();return s;}

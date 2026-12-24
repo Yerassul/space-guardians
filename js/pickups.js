@@ -37,6 +37,7 @@ export function makePickups(scene,glow){
     clear(){for(const i of items){i.on=false;i.m.visible=false;}for(const c of crystals)c.on=false;for(const g of gates){g.on=false;g.m.visible=false;}},
     spawn(kind,x,y,z){const i=items.find(o=>!o.on);if(!i)return;if(!kind){let t=0;for(const k in POWER)t+=POWER[k].w;t*=Math.random();for(const k in POWER){kind=k;t-=POWER[k].w;if(t<=0)break;}}
       i.kind=kind;i.k.visible=kind==='ammo';i.s.visible=kind!=='ammo';i.s.material=mats[kind];i.h.material.color.set(POWER[kind].color).multiplyScalar(1.6);i.m.position.set(x,y,z);i.on=i.m.visible=true;return i;},
+    pictures:()=>Object.values(mats).map(m=>m.map),
     // a winding trail that invites the player to steer both ways
     trail(z,n=14,x=rand(-16,16),y=rand(-7,7)){const ax=rand(4,9)*(Math.random()<.5?-1:1),ay=rand(3,7),ph=rand(0,6),f=rand(.25,.4);for(let i=0;i<n;i++){const c=crystals.find(o=>!o.on);if(!c)return;c.on=true;c.p.set(THREE.MathUtils.clamp(x+Math.sin(i*f+ph)*ax,-26,26),THREE.MathUtils.clamp(y+Math.cos(i*f*1.1+ph)*ay,-11,11),z-i*7);}},
     gate(x,y,z){const g=gates.find(o=>!o.on);if(!g)return;g.on=g.m.visible=true;g.m.position.set(x,y,z);},

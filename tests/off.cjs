@@ -1,0 +1,19 @@
+// the two offline versions with the network switched off: node off.cjs file | app
+const {chromium}=require('/opt/node22/lib/node_modules/playwright');const http=require('http'),fs=require('fs'),path=require('path');const kind=process.argv[2];
+const T={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',webmanifest:'application/manifest+json',png:'image/png',jpg:'image/jpeg',woff2:'font/woff2'};
+(async()=>{const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});const c=await b.newContext({viewport:{width:844,height:390},hasTouch:true});const p=await c.newPage();
+p.on('pageerror',e=>console.log('PAGEERR',e.message));p.on('console',m=>{if(m.type()==='error'||/sound/.test(m.text()))console.log(m.type(),m.text().slice(0,300));});p.on('requestfailed',r=>console.log('FAILED REQUEST',r.url().slice(0,120)));const out=new Set();p.on('request',r=>{if(/^https?:/.test(r.url())&&!r.url().includes('localhost'))out.add(r.url().slice(0,100));});
+let url;if(kind==='file'){await c.setOffline(true);url='file://'+encodeURI('/home/user/sg/offline/Space Guardians.html');}
+else{const srv=http.createServer((q,r)=>{let u=decodeURIComponent(q.url.split('?')[0]).replace(/^\/space-guardians/,'');if(u==='/'||!u)u='/index.html';fs.readFile(path.join('/home/user/sg/docs',u),(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':T[u.split('.').pop()]||'text/plain'});r.end(d);});}).listen(0);url=`http://localhost:${srv.address().port}/space-guardians/`;
+ await p.goto(url);await p.evaluate(()=>navigator.serviceWorker.ready.then(()=>new Promise(r=>{const f=()=>navigator.serviceWorker.controller?r():setTimeout(f,100);f();})));
+ const cdp=await c.newCDPSession(p);const er=await cdp.send('Page.getInstallabilityErrors');const mf=await cdp.send('Page.getAppManifest');console.log('install problems',JSON.stringify(er.installabilityErrors),'manifest problems',JSON.stringify(mf.errors));
+ srv.close();srv.closeAllConnections();await c.setOffline(true);}
+const t=Date.now();await p.goto(url);await p.waitForFunction(()=>window.__sg&&!document.getElementById('loading'),null,{timeout:60000});console.log('started without a network in',Date.now()-t,'ms');
+await p.addStyleTag({content:'#load{display:none!important}'});await p.mouse.click(5,5);await p.waitForTimeout(800);await p.screenshot({path:`off_${kind}_0.png`});
+console.log('fonts',await p.evaluate(()=>document.fonts.ready.then(()=>[...document.fonts].filter(f=>f.status==='loaded').map(f=>f.family+f.weight).join())),'sound',await p.evaluate(()=>[__sg.snd.ac().state,__sg.snd.takes('click')].join()));
+await p.evaluate(()=>__sg.setScreen('galaxy'));await p.waitForTimeout(300);await p.screenshot({path:`off_${kind}_1.png`});
+await p.evaluate(()=>{window.requestAnimationFrame=f=>f.name?0:setTimeout(f,10);});
+for(const m of['crimson','storm'])await p.evaluate(m=>__sg.go({mode:'race',map:m}),m);await p.evaluate(()=>{__sg.state.hold=0;for(let i=0;i<260;i++){__sg.state.hp=60;__sg.step(1/60);}__sg.composer.render();});await p.screenshot({path:`off_${kind}_2.png`});
+await p.evaluate(()=>__sg.go({mode:'mission',m:__sg.MISSIONS.find(m=>m.to==='neonix')}));await p.evaluate(()=>{const s=__sg.state;s.hold=0;s.dist=1e5;for(let i=0;i<900&&s.mode!=='land';i++)__sg.step(1/60);for(let i=0;i<360;i++)__sg.step(1/60);__sg.composer.render();});await p.waitForTimeout(1500);await p.screenshot({path:`off_${kind}_3.png`});
+console.log('fly',await p.evaluate(()=>[__sg.snd.takes('boom'),__sg.snd.takes('amb_city'),__sg.state.mode].join()),'outside requests',[...out]);
+await p.evaluate(()=>localStorage.setItem('sg-credits','777'));await p.reload();await p.waitForFunction(()=>window.__sg&&!document.getElementById('loading'),null,{timeout:60000});console.log('kept',await p.evaluate(()=>localStorage.getItem('sg-credits')));await b.close();process.exit();})();

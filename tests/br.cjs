@@ -1,0 +1,9 @@
+const {open}=require('./shot.cjs');const ok=(c,m)=>console.log(c?'ok  ':'FAIL',m);(async()=>{const p=await open({viewport:{width:844,height:390},hasTouch:true});p.on('pageerror',e=>console.log('ERR',e.message));await p.addStyleTag({content:'#load{display:none!important}'});
+for(const m of [{mode:'endless',map:'abyss'},{mode:'race',map:'storm'}]){await p.evaluate(m=>__sg.go(m),m);
+const st=(n,o={})=>p.evaluate(([n,o])=>{const s=__sg.state;Object.assign(s,o);for(let i=0;i<n;i++){s.invuln=1;s.hp=s.maxHp;__sg.step(1/60);}return[s.speed,s.brake,s.x];},[n,o]);const press=id=>p.evaluate(id=>document.getElementById(id).dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:7})),id);
+await st(200);await st(5,{ix:.9});await press('bBrake');let r=await st(120,{ix:.9});ok(r[0]===0&&r[1],m.mode+' stops though the stick is still held '+r[0]);const x=r[2];r=await st(60);ok(Math.abs(r[2]-x)<.05,'stands still');
+await p.evaluate(()=>__sg.composer.render());await p.screenshot({path:'br_'+m.mode+'.png'});
+await st(5,{ix:0});r=await st(60,{ix:.8});ok(!r[1]&&r[0]>10,'stick starts it '+r[0].toFixed(0));await st(1,{ix:0,boost:1});
+for(const b of['bBoost','bSprint','bWarp']){await press('bBrake');r=await st(90,{boost:1,warp:1});const a=r[0];await press(b);r=await st(60);ok(a===0&&!r[1]&&r[0]>10,b+' starts it '+r[0].toFixed(0));await st(130,{sprint:false});}
+await p.keyboard.press('x');r=await st(90);ok(r[0]===0,'key X');await p.keyboard.down('Shift');r=await st(60);ok(r[0]>10,'Shift');await p.keyboard.up('Shift');}
+await p.evaluate(()=>{document.getElementById('pause').click();});await p.evaluate(()=>{document.getElementById('quit').click();document.querySelector('[data-go=settings]').click();document.getElementById('fps').click();});await p.waitForTimeout(400);await p.screenshot({path:'br_set.png'});await p.done();})();

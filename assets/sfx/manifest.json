@@ -1,0 +1,716 @@
+[
+ {
+  "name": "engine",
+  "seconds": 10.0,
+  "generation": "8o4GuEGFqU3clXeDfcmd",
+  "prompt": "Jet cabin interior in cruise, soft steady turbine whoosh and smooth air flow, gentle mid-range hum, relaxing, seamless loop"
+ },
+ {
+  "name": "sprint",
+  "seconds": 8.0,
+  "generation": "i6uaj7G6Y5r21bE7NOPk",
+  "prompt": "Fast jet flight, strong rushing wind and a spinning turbine, energetic, steady, not shrill, seamless loop"
+ },
+ {
+  "name": "boost",
+  "seconds": 1.48,
+  "generation": "PUhGKFaquibKyJ8ijcWl",
+  "prompt": "Rocket booster igniting, punchy deep whoosh with a burst of flame, fast swell then rushing tail"
+ },
+ {
+  "name": "boost",
+  "seconds": 1.41,
+  "generation": "onDh3cD1Ly8tF3nEuVTY",
+  "prompt": "Rocket booster igniting, punchy deep whoosh with a burst of flame, fast swell then rushing tail"
+ },
+ {
+  "name": "brake",
+  "seconds": 1.71,
+  "generation": "KsbR3V8bt8LWaIzroT4O",
+  "prompt": "Spaceship braking hard to a full stop, reverse thrusters hiss, turbine winding down quickly, soft mechanical clunk at the end"
+ },
+ {
+  "name": "go",
+  "seconds": 1.48,
+  "generation": "N9Z0ZRXZU9087owZV2tj",
+  "prompt": "Jet engine starting up quickly, rising turbine whine into a strong whoosh, loud"
+ },
+ {
+  "name": "warp",
+  "seconds": 1.31,
+  "generation": "uM7nUUvdnQPmhqZdHVIN",
+  "prompt": "Hyperdrive jump, deep pulsing energy rises fast with crackling electricity, then releases in a powerful whoosh"
+ },
+ {
+  "name": "warp",
+  "seconds": 1.33,
+  "generation": "VT6Iz9Ky46pL4PI7mwCS",
+  "prompt": "Hyperdrive jump, deep pulsing energy rises fast with crackling electricity, then releases in a powerful whoosh"
+ },
+ {
+  "name": "warp_out",
+  "seconds": 0.77,
+  "generation": "jzJtTx804D8nMG8uwBBI",
+  "prompt": "Spaceship dropping out of hyperspace, powerful sonic thump, energy dissolving into quiet space"
+ },
+ {
+  "name": "shot_light",
+  "seconds": 0.53,
+  "generation": "AfkGDraxKvNzdrMCqC9b",
+  "prompt": "Sci-fi blaster pistol, one single shot, crisp mid-range pew with a snappy punch, loud, close, dry"
+ },
+ {
+  "name": "shot_light",
+  "seconds": 0.48,
+  "generation": "JFOlxQyJkye4xRBItApy",
+  "prompt": "Sci-fi blaster pistol, one single shot, crisp mid-range pew with a snappy punch, loud, close, dry"
+ },
+ {
+  "name": "shot_light",
+  "seconds": 0.63,
+  "generation": "iMW9n8bHW2RTSUufqKt9",
+  "prompt": "Sci-fi blaster pistol, one single shot, crisp mid-range pew with a snappy punch, loud, close, dry"
+ },
+ {
+  "name": "shot_heavy",
+  "seconds": 0.69,
+  "generation": "b2EbwNvnLbtCW27lkxeq",
+  "prompt": "Heavy sci-fi autocannon, one single shot, crunchy metallic crack with a solid punch, loud, close, dry"
+ },
+ {
+  "name": "shot_heavy",
+  "seconds": 0.7,
+  "generation": "524YHfrg1qN95X0vOpVK",
+  "prompt": "Heavy sci-fi autocannon, one single shot, crunchy metallic crack with a solid punch, loud, close, dry"
+ },
+ {
+  "name": "shot_heavy",
+  "seconds": 0.7,
+  "generation": "wGRVZDijzTyx90e5l6ZE",
+  "prompt": "Heavy sci-fi autocannon, one single shot, crunchy metallic crack with a solid punch, loud, close, dry"
+ },
+ {
+  "name": "shot_alien",
+  "seconds": 0.86,
+  "generation": "UhSlSJ5TQNfj9IisQLkt",
+  "prompt": "Alien bio weapon, one single shot, squelchy gurgling zap with a warbling tail, loud, close, dry"
+ },
+ {
+  "name": "shot_alien",
+  "seconds": 0.76,
+  "generation": "9Ohv9q7VOqbfw4x4gzCY",
+  "prompt": "Alien bio weapon, one single shot, squelchy gurgling zap with a warbling tail, loud, close, dry"
+ },
+ {
+  "name": "shot_alien",
+  "seconds": 0.58,
+  "generation": "1KegQmzKa42UssMBjwxO",
+  "prompt": "Alien bio weapon, one single shot, squelchy gurgling zap with a warbling tail, loud, close, dry"
+ },
+ {
+  "name": "overheat",
+  "seconds": 1.2,
+  "generation": "dykPQVqNkqrJVOvBQ1O9",
+  "prompt": "Weapon overheating, steam vent hiss with a falling mechanical whine and a click"
+ },
+ {
+  "name": "rocket",
+  "seconds": 1.12,
+  "generation": "2U5kleOCaytN5O1IdW0E",
+  "prompt": "Small missile launching from under a ship, sharp ignition crack and a fast whoosh flying away"
+ },
+ {
+  "name": "rocket",
+  "seconds": 1.04,
+  "generation": "bMRseHtFNAyQwDaonLRj",
+  "prompt": "Small missile launching from under a ship, sharp ignition crack and a fast whoosh flying away"
+ },
+ {
+  "name": "rocket",
+  "seconds": 1.13,
+  "generation": "AWcg7l2kawzBWlm4K2nw",
+  "prompt": "Small missile launching from under a ship, sharp ignition crack and a fast whoosh flying away"
+ },
+ {
+  "name": "boom",
+  "seconds": 0.98,
+  "generation": "tyhB1V9Z9F2UMION84ci",
+  "prompt": "Grenade explosion, sharp blast with crunchy crackling debris and fire, loud, close"
+ },
+ {
+  "name": "boom",
+  "seconds": 1.47,
+  "generation": "F3hpB2jJPdPi5mAKPGe3",
+  "prompt": "Grenade explosion, sharp blast with crunchy crackling debris and fire, loud, close"
+ },
+ {
+  "name": "boom",
+  "seconds": 1.57,
+  "generation": "oS3x0BthIQzuRLlDEVwD",
+  "prompt": "Grenade explosion, sharp blast with crunchy crackling debris and fire, loud, close"
+ },
+ {
+  "name": "bigboom",
+  "seconds": 2.18,
+  "generation": "joxEWfhg8zlKXQzOhCB0",
+  "prompt": "Huge vehicle explosion, sharp blast, roaring fireball, metal ripping apart and debris raining down, loud"
+ },
+ {
+  "name": "bigboom",
+  "seconds": 2.27,
+  "generation": "3334fh585XmcY5obex38",
+  "prompt": "Huge vehicle explosion, sharp blast, roaring fireball, metal ripping apart and debris raining down, loud"
+ },
+ {
+  "name": "bigboom",
+  "seconds": 2.37,
+  "generation": "1IcgPAy5zyTM8nkAvq0T",
+  "prompt": "Huge vehicle explosion, sharp blast, roaring fireball, metal ripping apart and debris raining down, loud"
+ },
+ {
+  "name": "lock",
+  "seconds": 0.59,
+  "generation": "7bcaSZCmkN00NesTFUo4",
+  "prompt": "Futuristic target lock confirmation, two soft quick glassy ticks, clean interface sound"
+ },
+ {
+  "name": "crack",
+  "seconds": 0.29,
+  "generation": "iYyvF2kubMY5vrOmQOCD",
+  "prompt": "Pickaxe striking stone once, short rock crack with small chips falling, loud, close, dry"
+ },
+ {
+  "name": "crack",
+  "seconds": 0.26,
+  "generation": "Z3kbp6k6kKAFdfHXiVEz",
+  "prompt": "Pickaxe striking stone once, short rock crack with small chips falling, loud, close, dry"
+ },
+ {
+  "name": "crack",
+  "seconds": 0.28,
+  "generation": "sRKECJBYkm8ecRka3G9s",
+  "prompt": "Pickaxe striking stone once, short rock crack with small chips falling, loud, close, dry"
+ },
+ {
+  "name": "rock",
+  "seconds": 0.55,
+  "generation": "fJctqKQcncYu0lxNgIqC",
+  "prompt": "Small asteroid shattering, crisp stone break with gravel scattering"
+ },
+ {
+  "name": "rock",
+  "seconds": 0.45,
+  "generation": "dfvuFrxwhCFwgvu5y5RN",
+  "prompt": "Small asteroid shattering, crisp stone break with gravel scattering"
+ },
+ {
+  "name": "rock",
+  "seconds": 0.59,
+  "generation": "byvzo0whQs3eyCpjoITr",
+  "prompt": "Small asteroid shattering, crisp stone break with gravel scattering"
+ },
+ {
+  "name": "bigrock",
+  "seconds": 1.53,
+  "generation": "MwD8awQBQAZYnNrBIHja",
+  "prompt": "Huge asteroid breaking apart, deep heavy stone crack, boulders grinding and tumbling away"
+ },
+ {
+  "name": "bigrock",
+  "seconds": 1.68,
+  "generation": "CNTwl3SYKD4WgjKx5Enk",
+  "prompt": "Huge asteroid breaking apart, deep heavy stone crack, boulders grinding and tumbling away"
+ },
+ {
+  "name": "bigrock",
+  "seconds": 1.71,
+  "generation": "mfhYHDqPsgRnirohuMbt",
+  "prompt": "Huge asteroid breaking apart, deep heavy stone crack, boulders grinding and tumbling away"
+ },
+ {
+  "name": "ice",
+  "seconds": 0.6,
+  "generation": "X0CqLXY18DSDukAOPiev",
+  "prompt": "Large block of ice shattering, bright crystalline crack with tinkling shards"
+ },
+ {
+  "name": "ice",
+  "seconds": 0.79,
+  "generation": "75FDFAHpIK6MX9C6uW6P",
+  "prompt": "Large block of ice shattering, bright crystalline crack with tinkling shards"
+ },
+ {
+  "name": "ice",
+  "seconds": 0.96,
+  "generation": "l8aCee32CzXShwuw17HU",
+  "prompt": "Large block of ice shattering, bright crystalline crack with tinkling shards"
+ },
+ {
+  "name": "iron",
+  "seconds": 1.2,
+  "generation": "QwxA8QpNRxkyRAeBfVh8",
+  "prompt": "Iron asteroid cracking open, heavy ringing metal impact with rocky debris"
+ },
+ {
+  "name": "iron",
+  "seconds": 1.15,
+  "generation": "FrVRKH2pRt11FgBNr5Uu",
+  "prompt": "Iron asteroid cracking open, heavy ringing metal impact with rocky debris"
+ },
+ {
+  "name": "iron",
+  "seconds": 1.2,
+  "generation": "uXDsxN6DSJXZ78nK3JGW",
+  "prompt": "Iron asteroid cracking open, heavy ringing metal impact with rocky debris"
+ },
+ {
+  "name": "near",
+  "seconds": 0.6,
+  "generation": "0Ksdvqdb1LQYDY65aGgY",
+  "prompt": "Large object rushing past very close, fast deep whoosh with doppler from left to right"
+ },
+ {
+  "name": "near",
+  "seconds": 0.69,
+  "generation": "bU8H0WGvFRNPsE2Mgxz8",
+  "prompt": "Large object rushing past very close, fast deep whoosh with doppler from left to right"
+ },
+ {
+  "name": "near",
+  "seconds": 0.39,
+  "generation": "OznnWZtWJqpxld4ejBXW",
+  "prompt": "Large object rushing past very close, fast deep whoosh with doppler from left to right"
+ },
+ {
+  "name": "hull",
+  "seconds": 0.63,
+  "generation": "XaDgF5SbpWuGcJx5TDjy",
+  "prompt": "Car body crash impact, hard metal bang with loose parts rattling, loud, close, dry"
+ },
+ {
+  "name": "hull",
+  "seconds": 0.54,
+  "generation": "ggOrBmetqiWKQw9Qymc0",
+  "prompt": "Car body crash impact, hard metal bang with loose parts rattling, loud, close, dry"
+ },
+ {
+  "name": "hull",
+  "seconds": 0.5,
+  "generation": "CTpdZq5mWEYVGhQ5iRWq",
+  "prompt": "Car body crash impact, hard metal bang with loose parts rattling, loud, close, dry"
+ },
+ {
+  "name": "shield",
+  "seconds": 0.74,
+  "generation": "qC37ebktCo0KtwGoIeYG",
+  "prompt": "Energy shield absorbing an impact, deep elastic thud with a soft electric ripple"
+ },
+ {
+  "name": "shield",
+  "seconds": 0.64,
+  "generation": "PVj3YdIoQMfAqXriJw43",
+  "prompt": "Energy shield absorbing an impact, deep elastic thud with a soft electric ripple"
+ },
+ {
+  "name": "shield",
+  "seconds": 0.7,
+  "generation": "wwkvPHH3hukaXIRDiYkx",
+  "prompt": "Energy shield absorbing an impact, deep elastic thud with a soft electric ripple"
+ },
+ {
+  "name": "shield_break",
+  "seconds": 1.48,
+  "generation": "z6PhIlhgatPM3QFzl1Ld",
+  "prompt": "Energy shield collapsing, glassy electric shatter followed by a falling power-down"
+ },
+ {
+  "name": "shield_up",
+  "seconds": 1.1,
+  "generation": "SEfaXqBBhDcdWi6dAJop",
+  "prompt": "Energy shield recharging, soft rising warm hum ending in a gentle glassy lock"
+ },
+ {
+  "name": "alarm",
+  "seconds": 3.0,
+  "generation": "AMpWZ83Nh5UDECGeYgeh",
+  "prompt": "Quiet cockpit danger alarm, slow muted low pulse, tense but not annoying, seamless loop"
+ },
+ {
+  "name": "wreck",
+  "seconds": 2.25,
+  "generation": "dgDNiYP3eYspgemWuMTd",
+  "prompt": "Spaceship destroyed, engine failing, tearing metal, big explosion, then sudden hollow silence"
+ },
+ {
+  "name": "respawn",
+  "seconds": 0.58,
+  "generation": "nkHZ9d422emwwbc8NujQ",
+  "prompt": "Ship materializing from energy, reversed shimmer building into a soft solid thump"
+ },
+ {
+  "name": "phase",
+  "seconds": 0.97,
+  "generation": "qpQB2p07HRMFgqFaGHW1",
+  "prompt": "Ship turning into a ghost, airy reversed whoosh with ethereal shimmer, light and fast"
+ },
+ {
+  "name": "overdrive",
+  "seconds": 1.68,
+  "generation": "n1xwboFr6WIYsSqRVJHz",
+  "prompt": "Weapons overcharging, rapid electric surge with an aggressive mechanical rev"
+ },
+ {
+  "name": "bulwark",
+  "seconds": 0.68,
+  "generation": "TcQ7ynMNFXy606Q2LPvB",
+  "prompt": "Heavy armor plates locking around a ship, three deep metal clanks and a solid energy hum"
+ },
+ {
+  "name": "drill",
+  "seconds": 3.0,
+  "generation": "JQlS7J6hVlee1S4xixwm",
+  "prompt": "Giant mining drill spinning at full speed, heavy motor with grinding metal, seamless loop"
+ },
+ {
+  "name": "drones",
+  "seconds": 1.29,
+  "generation": "4aTYRA43EuJQH43vJtFZ",
+  "prompt": "Two small drones deploying, mechanical clicks and tiny friendly rotors spinning up"
+ },
+ {
+  "name": "pulse",
+  "seconds": 1.28,
+  "generation": "Ga7nyXVAMmigRWVD7fVU",
+  "prompt": "Electromagnetic pulse blast, deep expanding shockwave with electronics dying in crackles"
+ },
+ {
+  "name": "flare",
+  "seconds": 1.86,
+  "generation": "CYNM9gihWR4BTtwQ0HXv",
+  "prompt": "Solar flare wave erupting forward, roaring fire swell with intense heat sizzle"
+ },
+ {
+  "name": "claws",
+  "seconds": 1.88,
+  "generation": "jcdALNGHERv6QoGCM2Ln",
+  "prompt": "Mechanical claws opening with hydraulics, then a strong humming tractor beam pull"
+ },
+ {
+  "name": "bend",
+  "seconds": 2.33,
+  "generation": "soU1k21Kt0NY4UQWlRhR",
+  "prompt": "Time slowing down, everything stretching into deep low pitch, dreamy warped whoosh"
+ },
+ {
+  "name": "hole",
+  "seconds": 2.42,
+  "generation": "6DSygOzaDsfP7lwSAMsD",
+  "prompt": "Small black hole opening, deep sucking vortex growing stronger, then a sudden implosion"
+ },
+ {
+  "name": "cluster",
+  "seconds": 1.43,
+  "generation": "L6yo5sR81mmCL3pLzS88",
+  "prompt": "Cluster bomb, one pop followed by five quick small explosions scattered around"
+ },
+ {
+  "name": "jammer",
+  "seconds": 0.18,
+  "generation": "ct9y85dHXJRslepL9yIJ",
+  "prompt": "Electronic jamming burst, sharp electric snap with glitching static fading out"
+ },
+ {
+  "name": "crystal",
+  "seconds": 0.67,
+  "generation": "lV8j23AJKOq24AogrxhW",
+  "prompt": "Collecting a gem in a game, one single soft marimba and glass chime note, warm, round, short"
+ },
+ {
+  "name": "crystal",
+  "seconds": 0.7,
+  "generation": "MaYihBDfypB3rajk1UsD",
+  "prompt": "Collecting a gem in a game, one single soft marimba and glass chime note, warm, round, short"
+ },
+ {
+  "name": "power",
+  "seconds": 0.7,
+  "generation": "ltLZaLazCha1FxDUZ9Yd",
+  "prompt": "Collecting a power-up, warm rising energy swell with a satisfying soft pop"
+ },
+ {
+  "name": "ammo",
+  "seconds": 0.56,
+  "generation": "M4fqiErVQsUdcIZHgCqD",
+  "prompt": "Missile loading into a launcher, solid mechanical slide and lock click"
+ },
+ {
+  "name": "gate",
+  "seconds": 0.7,
+  "generation": "1u4jFUE2ssxJPM3kIrpQ",
+  "prompt": "Flying through an energy ring, fast bright whoosh with a harmonic shimmer"
+ },
+ {
+  "name": "gate",
+  "seconds": 0.71,
+  "generation": "myJ6dmTswbJ9JRjg94yN",
+  "prompt": "Flying through an energy ring, fast bright whoosh with a harmonic shimmer"
+ },
+ {
+  "name": "pirates",
+  "seconds": 1.68,
+  "generation": "mkfcxJcyxT92Kxus7beG",
+  "prompt": "Enemy ships detected, two dark low horn-like synth hits, ominous, short"
+ },
+ {
+  "name": "enemy_shot",
+  "seconds": 0.48,
+  "generation": "StG644JCu0hoNXD0N83p",
+  "prompt": "Single enemy laser shot, rough dirty distorted zap, lower and darker than a hero weapon"
+ },
+ {
+  "name": "enemy_shot",
+  "seconds": 0.35,
+  "generation": "60Brqok0bXypSC96ci7x",
+  "prompt": "Single enemy laser shot, rough dirty distorted zap, lower and darker than a hero weapon"
+ },
+ {
+  "name": "enemy_shot",
+  "seconds": 0.47,
+  "generation": "LvHY0U411ZZcQEt0V3TB",
+  "prompt": "Single enemy laser shot, rough dirty distorted zap, lower and darker than a hero weapon"
+ },
+ {
+  "name": "missile",
+  "seconds": 0.9,
+  "generation": "DHt7ChH3Mt5cNPY2GKRn",
+  "prompt": "Incoming missile cockpit warning, one urgent double beep, soft rounded tone"
+ },
+ {
+  "name": "pass",
+  "seconds": 1.0,
+  "generation": "A24FLbjnZM4ZGuOajJMS",
+  "prompt": "Racing spaceship overtaking very close, loud engine flyby with strong doppler"
+ },
+ {
+  "name": "pass",
+  "seconds": 1.0,
+  "generation": "O00MeZ0NGUIboC9pE2cP",
+  "prompt": "Racing spaceship overtaking very close, loud engine flyby with strong doppler"
+ },
+ {
+  "name": "pass",
+  "seconds": 1.12,
+  "generation": "dRbm6MsdFNxXVXRL6uRM",
+  "prompt": "Racing spaceship overtaking very close, loud engine flyby with strong doppler"
+ },
+ {
+  "name": "tick",
+  "seconds": 0.12,
+  "generation": "9K3wc92NpayPIethib65",
+  "prompt": "One single woodblock-like electronic tick, clean, round, short, clearly audible"
+ },
+ {
+  "name": "tick3",
+  "seconds": 0.61,
+  "generation": "GtF9UDO7ejHqQp8Or55j",
+  "prompt": "Race start light beep, one single strong warm synth stab with a drum hit, short, loud"
+ },
+ {
+  "name": "start",
+  "seconds": 1.09,
+  "generation": "O5K8Vt1Cobd1l6FMQEZN",
+  "prompt": "Race start signal, big bright synth horn with an explosive engine launch whoosh"
+ },
+ {
+  "name": "overtake",
+  "seconds": 0.18,
+  "generation": "hbCYcsPfhT1KNDeIhBLZ",
+  "prompt": "Gaining a position in a race, quick upward swoosh with a crisp confident tick"
+ },
+ {
+  "name": "win",
+  "seconds": 2.78,
+  "generation": "KBO2BQXhQlF8Aijgcr5q",
+  "prompt": "Short triumphant sci-fi victory fanfare, warm brass and shimmering synth, uplifting ending"
+ },
+ {
+  "name": "lose",
+  "seconds": 2.21,
+  "generation": "k6Wx4t8i6s2lsEiBBv8P",
+  "prompt": "Mission failed, soft descending synth chord with a low fading rumble, sad but not harsh"
+ },
+ {
+  "name": "air",
+  "seconds": 8.0,
+  "generation": "Bp54w9cASGC59GQqsnJn",
+  "prompt": "Spaceship entering an atmosphere, roaring fire and wind around the hull, strong shaking rumble, seamless loop"
+ },
+ {
+  "name": "retro",
+  "seconds": 5.0,
+  "generation": "KdgCiJfkoDYDm23TGgob",
+  "prompt": "Landing thrusters firing downward, steady controlled jet blast with blowing dust, seamless loop"
+ },
+ {
+  "name": "touch",
+  "seconds": 1.31,
+  "generation": "GsemfKJ4cztwztcVSPIC",
+  "prompt": "Heavy spaceship touching down, landing gear compressing, metal thud, hydraulic sigh, dust settling"
+ },
+ {
+  "name": "cheer",
+  "seconds": 5.71,
+  "generation": "bvIzAhNQyP1EtC8HA9V1",
+  "prompt": "Large happy crowd clapping and shouting woo, outdoor, joyful, natural applause fading at the end"
+ },
+ {
+  "name": "fw_up",
+  "seconds": 0.78,
+  "generation": "ZpDg282La8TAwBr84Yyk",
+  "prompt": "Firework rocket whistling upwards, one clear rising whistle with a hissing trail"
+ },
+ {
+  "name": "fw_up",
+  "seconds": 0.84,
+  "generation": "iOe3EwiacuAp5JIQaV9N",
+  "prompt": "Firework rocket whistling upwards, one clear rising whistle with a hissing trail"
+ },
+ {
+  "name": "fw_up",
+  "seconds": 0.86,
+  "generation": "7wIxkjTA7IDP2GAKozzx",
+  "prompt": "Firework rocket whistling upwards, one clear rising whistle with a hissing trail"
+ },
+ {
+  "name": "fw",
+  "seconds": 2.32,
+  "generation": "HwCHiBdgcE7MrdlO3AP0",
+  "prompt": "Firework burst, one bang followed by long sizzling crackling sparks, celebration outdoors, loud"
+ },
+ {
+  "name": "fw",
+  "seconds": 1.98,
+  "generation": "KVRMid5etvtljEd9YYKk",
+  "prompt": "Firework burst, one bang followed by long sizzling crackling sparks, celebration outdoors, loud"
+ },
+ {
+  "name": "fw",
+  "seconds": 2.14,
+  "generation": "ER3fA4hqL0Jmx2zXe9mj",
+  "prompt": "Firework burst, one bang followed by long sizzling crackling sparks, celebration outdoors, loud"
+ },
+ {
+  "name": "click",
+  "seconds": 0.13,
+  "generation": "5YZLE849qzcFfaBNdoW7",
+  "prompt": "Soft futuristic button press, short low tactile click, subtle, pleasant"
+ },
+ {
+  "name": "back",
+  "seconds": 0.26,
+  "generation": "z3vk56yvVk9Repq2L5qQ",
+  "prompt": "Soft futuristic back button, short muted click going slightly down"
+ },
+ {
+  "name": "tab",
+  "seconds": 0.1,
+  "generation": "mDPrWnQ8SCpQEDI9Oudt",
+  "prompt": "Very light interface swipe tick, airy and tiny"
+ },
+ {
+  "name": "ship",
+  "seconds": 0.94,
+  "generation": "mpddWMyH7l6xcXNLJ7aq",
+  "prompt": "Hologram of a spaceship switching, smooth electric swish with a low hum"
+ },
+ {
+  "name": "upgrade",
+  "seconds": 1.28,
+  "generation": "foSsN1xxD4qZqLFJzmq1",
+  "prompt": "Ship part installed, pneumatic wrench burst, metal lock and rising energy charge"
+ },
+ {
+  "name": "buy",
+  "seconds": 0.85,
+  "generation": "F0tpExNMOJxm0q4Ywern",
+  "prompt": "Handful of coins dropped into a pouch, then one warm confirming mallet note"
+ },
+ {
+  "name": "gift",
+  "seconds": 0.83,
+  "generation": "pIx9S0QIFNGpKC3BMAWM",
+  "prompt": "Opening a sci-fi reward crate, latch release, air hiss, magical warm sparkle"
+ },
+ {
+  "name": "star",
+  "seconds": 0.6,
+  "generation": "EseSofng0G9Y114MExXW",
+  "prompt": "Earning a star, bright warm bell hit with a tiny sparkle"
+ },
+ {
+  "name": "denied",
+  "seconds": 0.36,
+  "generation": "fm4AWWFrfFxAGMbG1RUh",
+  "prompt": "Error interface sound, two short soft low wooden knocks, round, clearly audible"
+ },
+ {
+  "name": "load",
+  "seconds": 1.46,
+  "generation": "UL5O3UwGncHoCdhHxvZS",
+  "prompt": "Smooth transition, deep whoosh settling into calm quiet space ambience"
+ },
+ {
+  "name": "slide",
+  "seconds": 0.7,
+  "generation": "0dMfQfnTalROV4WSdcev",
+  "prompt": "Quick soft airy panel slide, futuristic interface"
+ },
+ {
+  "name": "hangar",
+  "seconds": 20.0,
+  "generation": "XptDfoemgxolHJ54SdH5",
+  "prompt": "Quiet space hangar ambience, distant machinery, soft ventilation, faint radio hum, calm, no music, seamless loop"
+ },
+ {
+  "name": "amb_ice",
+  "seconds": 12.0,
+  "generation": "xTidCOIXpsAGiYzLNvlX",
+  "prompt": "Frozen planet ambience, cold steady wind over ice, faint creaking, seamless loop"
+ },
+ {
+  "name": "amb_desert",
+  "seconds": 12.0,
+  "generation": "72yzL5g7RaiQ597MGlR5",
+  "prompt": "Desert planet ambience, warm dry wind with drifting sand, seamless loop"
+ },
+ {
+  "name": "amb_ocean",
+  "seconds": 12.0,
+  "generation": "3EZUgX9aD1Y5F4TpaJje",
+  "prompt": "Alien ocean ambience, deep slow waves and light sea wind, seamless loop"
+ },
+ {
+  "name": "amb_lava",
+  "seconds": 12.0,
+  "generation": "JNX8eTyWh5lJkEjAnuCm",
+  "prompt": "Volcanic planet ambience, bubbling lava, distant rumbles, hot wind, seamless loop"
+ },
+ {
+  "name": "amb_jungle",
+  "seconds": 12.0,
+  "generation": "oZWJllhBppDSm5L7W2Y9",
+  "prompt": "Alien jungle ambience, strange soft birds and insects, leaves moving, seamless loop"
+ },
+ {
+  "name": "amb_city",
+  "seconds": 12.0,
+  "generation": "qtyshaZVE3kZy8oEKp1o",
+  "prompt": "Futuristic neon city ambience, distant flying traffic, low electric hum, seamless loop"
+ },
+ {
+  "name": "amb_crystal",
+  "seconds": 12.0,
+  "generation": "CIpNJek7lyheA0aO2CtP",
+  "prompt": "Crystal planet ambience, gentle resonant glass tones in soft wind, seamless loop"
+ }
+]

@@ -47,7 +47,7 @@ export function makeDecor(scene,glow){
   const place=(o,z)=>{const m=get(pick(S.pass)),s=Math.random()<.5?-1:1,q=rand(3,6.5);o.a.geometry=m.body;o.b.visible=!!m.lamps;if(m.lamps)o.b.geometry=m.lamps;o.g.scale.setScalar(q);
     if(Math.random()<.7)o.g.position.set(s*rand(58,120),rand(-26,40),z);else o.g.position.set(rand(-40,40),s*rand(44,62),z);o.g.rotation.set(rand(-.5,.5),rand(0,6.28),rand(-.5,.5));o.rx=rand(-.05,.05);o.ry=rand(-.14,.14);o.g.visible=true;};
   const puff=(s,z)=>{const k=rand(120,230);s.scale.set(k*1.7,k,1);s.material.color.set(pick(S.puff));s.position.set((Math.random()<.5?-1:1)*rand(90,260),rand(-110,130),z);};
-  return{rich(v){puffs.forEach(s=>s.visible=v);}, // the glowing clouds cost the most fill, so only the High setting has them
+  return{models(add){for(const k of new Set(S.pass)){const m=get(k);add(m.body,mat);if(m.lamps)add(m.lamps,lampMat);}},rich(v){puffs.forEach(s=>s.visible=v);}, // the glowing clouds cost the most fill, so only the High setting has them
     show(v){root.visible=far.visible=v;},limit(z){front=z;}, // nothing new appears farther away than this
     lift(v){up=v;root.position.y=v*320;}, // 0..1: slides everything up and out of view as the ship goes down
     

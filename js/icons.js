@@ -60,6 +60,7 @@ const I={
   flare:`<circle cx="24" cy="24" r="10" fill="#ffc93a"/><path d="M24 2v9M24 37v9M2 24h9M37 24h9M8.500 8.500l6.500 6.500M33 33l6.500 6.500M39.500 8.500 33 15M15 33l-6.500 6.500" stroke="#ff9a2a" stroke-width="4" stroke-linecap="round"/>`,
   claws:`<g fill="none" stroke="#ff9a4a" stroke-width="5.500" stroke-linecap="round"><path d="M20 42C4 36 4 14 18 6c-3 7-2 11 3 14M28 42c16-6 16-28 2-36 3 7 2 11-3 14"/></g><path d="M24 24l5 7-5 7-5-7z" fill="#49d8f2"/>`,
   bend:`<path d="M12 4h24v6L27 24l9 14v6H12v-6l9-14-9-14z" fill="none" stroke="#c08bff" stroke-width="4"/><path d="M16 11h16l-8 11zM24 30l8 11H16z" fill="#c08bff"/>`,
+  brake:`<path d="M15 4h18l11 11v18L33 44H15L4 33V15z" fill="#ff5a4a"/><path d="M17 15v18M31 15v18" stroke="#fff" stroke-width="6.500" stroke-linecap="round"/>`,
 };
 export const icon=(n,c='')=>`<svg class="ic ${c}" viewBox="0 0 48 48" aria-hidden="true">${I[n]}</svg>`;
 export function fillIcons(root=document){for(const e of root.querySelectorAll('[data-i]')){e.innerHTML=icon(e.dataset.i)+e.innerHTML;e.removeAttribute('data-i');}}
