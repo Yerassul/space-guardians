@@ -21,6 +21,7 @@ P={ # game name: (raw files, kind)  kind: s=one shot, l=loop
 'fw_up':(['firework_launch.n.2','firework_launch.n.3','firework_launch.n.1'],'s'),'fw':(['firework_burst.n.2','firework_burst.n.3','firework_burst.n.1'],'s'),
 'click':(['ui_click.1'],'s'),'back':(['ui_back.1'],'s'),'tab':(['ui_tab.1'],'s'),'ship':(['ui_ship.1'],'s'),'upgrade':(['ui_upgrade.2'],'s'),'buy':(['ui_buy.n.1'],'s'),'gift':(['ui_gift.2'],'s'),
 'star':(['ui_star.2'],'s'),'denied':(['ui_denied.n.3'],'s'),'load':(['ui_load.1'],'s'),'slide':(['ui_whoosh.1'],'s'),'hangar':(['menu_ambience.1'],'l'),
+'turret':(['turret_shot.n.1','turret_shot.n.2','turret_shot.n.3'],'s'),'turret_up':(['turret_place.1'],'s'),'siren':(['base_alarm_loop.n.2'],'l'),'base_hit':(['base_hit.1','base_hit.3','base_hit.2'],'s'),'base_down':(['base_destroyed.1'],'s'),'wave':(['wave_start.2'],'s'),'saved':(['base_saved.2'],'s'),
 'amb_ice':(['amb_ice.1'],'l'),'amb_desert':(['amb_desert.1'],'l'),'amb_ocean':(['amb_ocean.1'],'l'),'amb_lava':(['amb_lava.1'],'l'),'amb_jungle':(['amb_jungle.1'],'l'),'amb_city':(['amb_city.1'],'l'),'amb_crystal':(['amb_crystal.1'],'l')}
 def load(f): 
     r=subprocess.run(['ffmpeg','-v','error','-i',f'/tmp/sfx/raw/{f}.mp3','-ac','1','-ar',str(SR),'-f','f32le','-'],capture_output=True).stdout
@@ -66,8 +67,8 @@ for n,f,b,l,d,ld,pk in res:
     M.append({'name':n,'seconds':d,'generation':mm[f]['generation'],'prompt':mm[f]['prompt']})
     if ld<.12 and not l or pk<.1: print('check',n,f,d,ld,pk)
 os.makedirs('/home/user/sg/assets/sfx',exist_ok=True)
-grp={'ui':['click','back','tab','ship','upgrade','buy','gift','star','denied','load','slide','hangar'],'land':['air','retro','touch','cheer','fw_up','fw']+[n for n in P if n.startswith('amb_')]}
-gs={'ui':{},'land':{},'fly':{}}
+grp={'ui':['click','back','tab','ship','upgrade','buy','gift','star','denied','load','slide','hangar'],'base':['turret','turret_up','siren','base_hit','base_down','wave','saved'],'land':['air','retro','touch','cheer','fw_up','fw']+[n for n in P if n.startswith('amb_')]}
+gs={'ui':{},'land':{},'fly':{},'base':{}}
 for n in out: g=next((g for g in grp if n in grp[g]),'fly');gs[g][n]=out[n]
 for g,v in gs.items():
     s='// Sounds made with ElevenLabs, packed as text so they load the same online and offline. Made by tools/master.py.\nexport default '+json.dumps(v,separators=(',',':'))+';\n'

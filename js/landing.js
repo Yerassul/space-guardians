@@ -1,6 +1,7 @@
 // The end of a delivery: out of the clouds and down to a pad. The player steers over the ring, the ship comes down by itself.
 // The places themselves are in sites.js.
 import * as THREE from 'three';
+import {soil,SURF} from './surface.js';
 import {LOOK,getSite} from './sites.js';
 export {LOOK};
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=THREE.MathUtils.clamp;
@@ -11,7 +12,7 @@ export function makeLanding(scene,glow){
   const dome=new THREE.Mesh(new THREE.SphereGeometry(900,40,24),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:su,vertexShader:`varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
     fragmentShader:`varying vec3 p;uniform sampler2D map;uniform vec3 tint,haze;uniform float time,dusk;void main(){vec3 d=normalize(p);float u=atan(d.x,-d.z)/6.28318*2.+.58+time*.0012;u=abs(mod(u,2.)-1.);vec3 c=texture2D(map,vec2(u,clamp(.5+d.y*.95,.02,.98))).rgb*tint;float h=clamp(1.-d.y*7.,0.,1.);gl_FragColor=vec4(mix(c,haze,h*h)*dusk,1.);}`}));g.add(dome);
   // land: the planet's own picture, close up; or a sea
-  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1900,1900),new THREE.MeshLambertMaterial());ground.rotation.x=-Math.PI/2;g.add(ground);
+  const ground=new THREE.Mesh(new THREE.PlaneGeometry(1900,1900),soil(new THREE.MeshLambertMaterial()));ground.receiveShadow=true;ground.rotation.x=-Math.PI/2;g.add(ground);
   const land=ground.material,seaMat=new THREE.ShaderMaterial({uniforms:{time:su.time,haze:su.haze,dusk:su.dusk},vertexShader:`varying vec3 w,e;void main(){vec4 q=modelMatrix*vec4(position,1.);w=q.xyz;vec4 m=viewMatrix*q;e=m.xyz;gl_Position=projectionMatrix*m;}`,
     fragmentShader:`varying vec3 w,e;uniform float time,dusk;uniform vec3 haze;float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
     void main(){float d=length(e);float a=n(w.xz*.09+time*.22)+.5*n(w.xz*.23-time*.31),b=n(w.xz*.55+vec2(time*.7,-time*.5));vec3 c=mix(vec3(.02,.17,.32),vec3(.05,.42,.52),clamp(a*.75,0.,1.));float near=clamp(1.-d/170.,0.,1.);c+=vec3(.5,.7,.75)*smoothstep(.72,.95,b*.6+a*.35)*(.12+.4*near);float f=1.-exp(-d*d*.0026*.0026);gl_FragColor=vec4(mix(c,haze,clamp(f,0.,1.))*dusk,1.);}`});
@@ -30,6 +31,7 @@ export function makeLanding(scene,glow){
   const crates=Array.from({length:9},()=>{const c=new THREE.Group();c.add(new THREE.Mesh(crateG,crateM),new THREE.Mesh(bandG,band));g.add(c);return c;});
   const suit=[0xff8a4a,0x4fb0ea,0x8bd36a,0xf2c94c,0xd58bff],bodyG=new THREE.CapsuleGeometry(.34,.7,4,12),headG=new THREE.SphereGeometry(.36,16,12),visG=new THREE.SphereGeometry(.28,14,10),white=new THREE.MeshLambertMaterial({color:0xf4f6fa});
   const folk=Array.from({length:8},(_,i)=>{const c=new THREE.Group(),b=new THREE.Mesh(bodyG,new THREE.MeshLambertMaterial({color:suit[i%5]})),h=new THREE.Mesh(headG,white),v=new THREE.Mesh(visG,glass);b.position.y=.7;h.position.y=1.6;v.position.set(0,1.62,.17);c.add(b,h,v);g.add(c);return c;});
+  g.traverse(o=>{if(o.isMesh&&o.material.isMeshLambertMaterial&&o!==ground)o.castShadow=o.receiveShadow=true;});
   const s={light:1.7,t:0,x:0,z:0,vx:0,vz:0,alt:0,down:0,units:0,kind:''};
   return{group:g,s,
     // the sky picture is fetched together with the planet, when a delivery starts
@@ -42,13 +44,17 @@ export function makeLanding(scene,glow){
         const i=tex.image,c=document.createElement('canvas'),w=i.width/2,h=i.height*.56;c.width=1024;c.height=1024;const x=c.getContext('2d');x.drawImage(i,0,i.height*.22,w,h,0,0,1024,512);x.translate(1024,0);x.scale(-1,1);x.drawImage(i,w,i.height*.22,w,h,0,512,1024,512);
         t=ground.userData[k]=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=8;t.wrapS=t.wrapT=THREE.MirroredRepeatWrapping;t.repeat.set(8.6,8);t.offset.set(.2,.27);}
       ground.material=L.sea?seaMat:land;land.map=t||null;land.emissiveMap=L.glow?t:null;land.emissive.setScalar(L.glow||0);land.needsUpdate=true;ground.position.y=L.drop||0;
-      if(site)site.visible=false;site=getSite(k);site.visible=true;g.add(site);g.position.set(0,FLOOR,0);g.visible=true;const side=Math.random()<.5?-1:1;
+      if(site)site.visible=false;site=getSite(k);site.visible=true;g.add(site);site.children.forEach(m=>m.renderOrder=1);ground.renderOrder=2;dome.renderOrder=3; /* near things first, so that what they hide costs nothing */ g.position.set(0,FLOOR,0);g.visible=true;const side=Math.random()<.5?-1:1;
       mv=L.mote;motes.material.color.set(mv[0]);motes.material.size=mv[1];
       clouds.forEach((c,i)=>{const near=i<6,r=near?rand(4,20):rand(40,170),a=rand(0,6.28),q=near?rand(50,80):rand(70,150);c.scale.set(q*1.5,q,1);c.position.set(Math.cos(a)*r,near?125+i*30:rand(95,300),Math.sin(a)*r-(near?4:50));c.userData.o=near?.8:.7;c.material.color.set(L.haze).lerp(new THREE.Color(0xffffff),.55);});
-      Object.assign(s,{t:0,x:side*rand(9,15),z:rand(-4,8),vx:0,vz:0,alt:TOP,down:0,units:m.units||4,kind:m.load||'food',haze:L.haze,light:L.light});crates.forEach(c=>c.visible=false);folk.forEach(c=>c.visible=false);beam.material.uniforms.o.value=1;},
+      Object.assign(s,{t:0,x:side*rand(9,15),z:rand(-4,8),vx:0,vz:0,alt:TOP,down:0,units:m.units||4,kind:m.load||'food',haze:L.haze,light:L.light});crates.forEach(c=>c.visible=false);folk.forEach(c=>c.visible=false);beam.material.uniforms.o.value=1;beam.visible=shadow.visible=true;},
+    // the open land around a base, for js/siege.js: the ground, clouds and what floats in the air, without the pad
+    arena(k,tex){this.begin(k,tex,{units:1});site.visible=beam.visible=shadow.visible=false;motes.visible=true;clouds.forEach((c,i)=>{const a=i*2.4,r=rand(230,680),q=rand(110,210);c.scale.set(q*1.7,q*.8,1);c.position.set(Math.cos(a)*r,rand(150,270),Math.sin(a)*r);c.material.opacity=.42;c.visible=true;});},
+    drift(dt,p){s.t+=dt;su.time.value+=dt;SURF.drift.value.set(su.time.value*.0022,su.time.value*.0011);const w=(v,c,h)=>v-c>h?v-2*h:c-v>h?v+2*h:v; // the air moves past the ship, so its speed can be seen
+      for(let i=0;i<MN;i++){const j=i*3;mp[j]=w(mp[j]+mv[2]*dt,p.x,60);mp[j+1]=w(mp[j+1]+mv[3]*dt,p.y-FLOOR,36);mp[j+2]=w(mp[j+2]+mv[4]*dt,p.z,60);}mg.attributes.position.needsUpdate=true;},
     end(){g.visible=false;},
     // returns 'touch' once, at the moment of landing
-    update(dt,ix,iy,handle){s.t+=dt;su.time.value+=dt;let ev=null;
+    update(dt,ix,iy,handle){s.t+=dt;su.time.value+=dt;SURF.drift.value.set(su.time.value*.0022,su.time.value*.0011);let ev=null;
       if(!s.down){const k=30*handle,e=Math.exp(-2.3*dt);s.vx=(s.vx+(ix*k+Math.sin(s.t*.9)*2.2)*dt)*e;s.vz=(s.vz+(-iy*k+Math.cos(s.t*.7)*1.6)*dt)*e;s.x=clamp(s.x+s.vx*dt,-26,26);s.z=clamp(s.z+s.vz*dt,-16,18);
         s.alt-=dt*(s.alt>NEAR?6.2+Math.min(78,(s.alt-NEAR)*.62):s.alt>14?6.2:Math.max(1.5,s.alt*.42));
         // over the last metres the pad's pull brings a ship that is off the pad back onto it

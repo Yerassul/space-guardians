@@ -5,18 +5,28 @@ import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js'
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {PAINTS,tone} from './paint.js';
 import {fleet} from './fleet.js';
-import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
+import {hullSkin} from './surface.js';
 
-let env=null;const envMats=[];
-export function initShipEnv(renderer){const p=new THREE.PMREMGenerator(renderer);env=p.fromScene(new RoomEnvironment(),.04).texture;p.dispose();for(const m of envMats)m.envMap=env;}
+// What a hull reflects: the sky of the map it flies in, with a strong light where the map's sun is and long studio lamps for clean highlights.
+let env=null,pm=null,studio=null;const envMats=[],envs={};
+export function initShipEnv(renderer){pm=new THREE.PMREMGenerator(renderer);const S=new THREE.Scene(),u={top:{value:new THREE.Color()},mid:{value:new THREE.Color()},low:{value:new THREE.Color()},sunC:{value:new THREE.Color()},dir:{value:new THREE.Vector3(0,1,0)}};
+  S.add(new THREE.Mesh(new THREE.SphereGeometry(20,48,32),new THREE.ShaderMaterial({side:THREE.BackSide,uniforms:u,vertexShader:'varying vec3 p;void main(){p=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:`varying vec3 p;uniform vec3 top,mid,low,sunC,dir;void main(){vec3 d=normalize(p);float h=d.y;vec3 c=mix(mid,top,smoothstep(.02,.7,h));c=mix(c,low,smoothstep(.02,-.35,h));
+      float s=clamp(dot(d,dir),0.,1.);c+=sunC*(smoothstep(.93,.965,s)*7.+pow(s,6.)*.8);
+      float lamp=smoothstep(.09,.06,abs(abs(d.x)-.42))*smoothstep(.55,.62,h)*smoothstep(.75,.6,abs(d.z));c+=vec3(1.,1.03,1.1)*lamp*3.4;
+      float side=smoothstep(.13,.09,abs(h-.14))*smoothstep(.72,.8,abs(d.x));c+=mix(vec3(1.),mid,.4)*side*1.5;gl_FragColor=vec4(c,1.);}`})));studio={S,u};shipEnv('start',{light:0xffe0c0,dir:[4,6,-5],top:0x6a7488,mid:0x7c8aa4,low:0x20263a});}
+export function shipEnv(key,{light,dir,top,mid,low}){if(!pm)return;if(!envs[key]){const u=studio.u;u.top.value.set(top);u.mid.value.set(mid);u.low.value.set(low);u.sunC.value.set(light);u.dir.value.set(...dir).normalize();envs[key]=pm.fromScene(studio.S,.02).texture;}
+  env=envs[key];for(const m of envMats)m.envMap=env;}
+export const shines=m=>{envMats.push(m);m.envMap=env;return m;}; // other metal that should mirror the same sky
+export function dropEnvs(){for(const k in envs){envs[k].dispose();delete envs[k];}} // after the graphics card has been reset
 
 // the ship and paint being built; paint swaps the hull colours of the sheet for its own
 let TY='scout',PT='classic';const css=c=>typeof c==='string'?c:'#'+c.toString(16).padStart(6,'0'),tn=c=>tone(PT,TY,css(c)),fin=()=>PAINTS[PT].fin||{};
 const M=(c,o={})=>raw(tn(c),tn(c)!==css(c)?{...o,...fin()}:o);
-const raw=(color,o={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:.46,metalness:.1,envMap:env,envMapIntensity:.32,...o});m.color.multiplyScalar(.6);envMats.push(m);return m;}; // toned down so white paint keeps its shading under bloom
+const raw=(color,{skin=1,...o}={})=>{const m=new THREE.MeshStandardMaterial({color,roughness:.46,metalness:.1,envMap:env,envMapIntensity:.32,...o});m.color.multiplyScalar(.6);envMats.push(m);return hullSkin(m,skin,TY==='xeno');}; // toned down so white paint keeps its shading under bloom
 const memo=new Map(),once=(k,f)=>{if(!memo.has(k))memo.set(k,f());return memo.get(k);};
 const metal=(color,o={})=>once('m'+color+JSON.stringify(o),()=>raw(color,{metalness:.75,roughness:.34,envMapIntensity:.9,...o}));
-const glassMat=(c=0x18324f)=>raw(c,{roughness:.06,metalness:.55,envMapIntensity:1.7,emissive:0x0b2038,emissiveIntensity:.6});
+const glassMat=(c=0x18324f)=>raw(c,{skin:0,roughness:.06,metalness:.55,envMapIntensity:1.7,emissive:0x0b2038,emissiveIntensity:.6});
 const hot=(k=1)=>new THREE.MeshBasicMaterial({color:new THREE.Color(1.3*k,2.6*k,5.2*k)});
 
 // ---------- geometry helpers ----------
@@ -50,7 +60,7 @@ function paint(base,fn,w=1024,h=1024){const T=c=>tn(c);base=T(base);const c=docu
   const X=u=>u*w,Y=v=>(1-v)*h;
   const P={g,poly(col,...pts){g.fillStyle=T(col);g.beginPath();pts.forEach(([u,v],i)=>i?g.lineTo(X(u),Y(v)):g.moveTo(X(u),Y(v)));g.closePath();g.fill();},
     box(col,u0,v0,u1,v1){P.poly(col,[u0,v0],[u1,v0],[u1,v1],[u0,v1]);},
-    line(pts,col='rgba(38,50,78,.55)',lw=4){g.strokeStyle=T(col);g.lineWidth=lw;g.lineJoin='round';g.beginPath();pts.forEach(([u,v],i)=>i?g.lineTo(X(u),Y(v)):g.moveTo(X(u),Y(v)));g.stroke();},
+    line(pts,col='rgba(38,50,78,.55)',lw=4){g.lineJoin='round';if(col[0]==='r'){g.strokeStyle='rgba(255,255,255,.3)';g.lineWidth=lw;g.beginPath();pts.forEach(([u,v],i)=>i?g.lineTo(X(u)+3,Y(v)+3):g.moveTo(X(u)+3,Y(v)+3));g.stroke();}g.strokeStyle=T(col);g.lineWidth=lw;g.beginPath();pts.forEach(([u,v],i)=>i?g.lineTo(X(u),Y(v)):g.moveTo(X(u),Y(v)));g.stroke();},
     panel(u0,v0,u1,v1,col){if(col)P.box(col,u0,v0,u1,v1);P.line([[u0,v0],[u1,v0],[u1,v1],[u0,v1],[u0,v0]]);
       g.fillStyle='rgba(38,50,78,.6)';for(const [u,v] of[[u0,v0],[u1,v0],[u1,v1],[u0,v1]]){const du=u===u0?.008:-.008,dv=v===v0?.012:-.012;g.beginPath();g.arc(X(u+du),Y(v+dv),3,0,7);g.fill();}},
     both(f){f(u=>u);f(u=>1-u);}}; // mirror left/right
@@ -223,10 +233,10 @@ function weld(group,skip){const by=new Map(),lines=[],parts=[];
     const g=(m.geometry.index?m.geometry.toNonIndexed():m.geometry.clone()).applyMatrix4(m.matrix);for(const a of Object.keys(g.attributes))if(!['position','normal','uv'].includes(a))g.deleteAttribute(a);
     if(!by.has(k))by.set(k,{q,l:[]});by.get(k).l.push(g);if(m.children.length)lines.push(g);
     if(m.children.length)parts.push({geometry:m.geometry,material:q,matrix:m.matrix.clone()});group.remove(m);}
-  for(const{q,l}of by.values())group.add(new THREE.Mesh(mergeGeometries(l),q));
+  for(const{q,l}of by.values()){const m=new THREE.Mesh(mergeGeometries(l),q);m.castShadow=m.receiveShadow=!q.isMeshBasicMaterial;group.add(m);}
   if(lines.length){const o=new THREE.Mesh(mergeGeometries(lines),ink);group.add(o);}return parts;}
 // light copy for rivals: shares all geometry
-export function cloneShip(type,paint){const src=buildShip(type,null,paint),g=new THREE.Group();for(const c of src.children){if(c===src.userData.spike)continue;if(c.isMesh)g.add(new THREE.Mesh(c.geometry,c.material)).children.at(-1).position.copy(c.position);else{const d=new THREE.Group();d.position.copy(c.position);for(const m of c.children)d.add(new THREE.Mesh(m.geometry,m.material));g.add(d);}}g.scale.copy(src.scale);g.userData.nozzles=src.userData.nozzles;return g;}
+export function cloneShip(type,paint){const src=buildShip(type,null,paint),g=new THREE.Group();for(const c of src.children){if(c===src.userData.spike)continue;const twin=m=>{const o=new THREE.Mesh(m.geometry,m.material);o.castShadow=m.castShadow;o.receiveShadow=m.receiveShadow;return o;};if(c.isMesh)g.add(twin(c)).children.at(-1).position.copy(c.position);else{const d=new THREE.Group();d.position.copy(c.position);for(const m of c.children)d.add(twin(m));g.add(d);}}g.scale.copy(src.scale);g.userData.nozzles=src.userData.nozzles;return g;}
 
 const cache={};
 // levels: upgrade levels of this ship; the model is rebuilt only when they change

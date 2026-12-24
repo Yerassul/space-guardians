@@ -1,6 +1,7 @@
 // What stands around the landing pad on each planet. Every place is built once, when first visited, and merged into three meshes.
 // put(kind, geometry, colour, x, y, z, {rx, ry, rz, s}): kind 'a' plain, 'g' glass, 'l' light. y 0 is the ground, .5 the top of the pad.
 import * as THREE from 'three';
+import {place} from './surface.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 let seed=1;const rnd=()=>{seed=(seed*16807)%2147483647;return seed/2147483647;},rand=(a,b)=>a+rnd()*(b-a),pick=l=>l[(rnd()*l.length)|0],PI=Math.PI,flat=-PI/2;
 // sky: tint over the painted clouds; haze: air, horizon and fog; mote: what floats in the air [colour, size, x, y, z speed]; ground: extra glow of the ground picture
@@ -12,7 +13,7 @@ export const LOOK={
   magma:{sky:0x8a3a2a,haze:0x7a2f1c,light:1.15,glow:.95,mote:[0xff7a2a,.8,2,7,0]},
   pelagia:{sky:0xe6fbff,haze:0xa9dcea,light:1.8,sea:1,mote:[0xffffff,.35,6,.4,2]},
   verdia:{sky:0xbfe8b8,haze:0x86b79a,light:1.35,glow:.12,mote:[0x9dffb0,.7,1,1.2,.6]},
-  neonix:{sky:0x5a4a9a,haze:0x3a3470,light:.9,glow:.85,drop:-70,mote:[0x7fdcff,.7,30,0,0]},
+  neonix:{sky:0x5a4a9a,haze:0x3a3470,light:2.2,glow:.85,drop:-70,mote:[0x7fdcff,.7,30,0,0]},
   crystara:{sky:0xd8a8ff,haze:0xa884c8,light:1.3,glow:.35,mote:[0xf0b8ff,.6,1,2,0]}};
 const Cy=(a,b,h,n=20,o=false)=>new THREE.CylinderGeometry(a,b,h,n,1,o),Co=(r,h,n=8)=>new THREE.ConeGeometry(r,h,n),Bo=(a,b,c)=>new THREE.BoxGeometry(a,b,c),Sp=(r,a=18,b=12)=>new THREE.SphereGeometry(r,a,b),Do=r=>new THREE.SphereGeometry(r,26,12,0,2*PI,0,PI/2),Ri=(a,b,n=48)=>new THREE.RingGeometry(a,b,n),To=(r,t,arc=2*PI)=>new THREE.TorusGeometry(r,t,7,40,arc),Ic=(r,d=1)=>new THREE.IcosahedronGeometry(r,d);
 // uneven surface, so hills and rocks are not perfect cones
@@ -23,8 +24,8 @@ function site(build){const sets={a:[],g:[],l:[]},c=new THREE.Color();
     const n=g.attributes.position.count,C=new Float32Array(n*3),p=g.attributes.position;let lo=1e9,hi=-1e9;if(top!=null)for(let i=0;i<n;i++){lo=Math.min(lo,p.getY(i));hi=Math.max(hi,p.getY(i));}
     const t=top!=null?new THREE.Color(top):null,b=new THREE.Color(col);if(m==='l')b.multiplyScalar(2);for(let i=0;i<n;i++){c.copy(b);if(t)c.lerp(t,THREE.MathUtils.smoothstep((p.getY(i)-lo)/(hi-lo||1),.3,.75));C.set([c.r,c.g,c.b],i*3);}
     g.setAttribute('color',new THREE.BufferAttribute(C,3));g.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(x,y,z),new THREE.Quaternion().setFromEuler(new THREE.Euler(rx,ry,rz)),Array.isArray(s)?new THREE.Vector3(...s):new THREE.Vector3(s,s,s)));sets[m].push(g);};
-  build(put);const o=new THREE.Group();for(const k in sets)if(sets[k].length)o.add(new THREE.Mesh(mergeGeometries(sets[k]),MAT[k]));return o;}
-const MAT={a:new THREE.MeshLambertMaterial({vertexColors:true}),g:new THREE.MeshPhongMaterial({vertexColors:true,shininess:110,specular:0x6a8a9c}),l:new THREE.MeshBasicMaterial({vertexColors:true})};
+  build(put);const o=new THREE.Group();for(const k in sets)if(sets[k].length){const m=new THREE.Mesh(mergeGeometries(sets[k]),MAT[k]);m.castShadow=m.receiveShadow=k!=='l';o.add(m);}return o;}
+const MAT={a:place(new THREE.MeshLambertMaterial({vertexColors:true})),g:new THREE.MeshPhongMaterial({vertexColors:true,shininess:110,specular:0x6a8a9c}),l:new THREE.MeshBasicMaterial({vertexColors:true})};
 // ---------- shared pieces ----------
 // pad with n sides: rim, floor and target rings
 const pad=(p,n,rim,floor,mark,mid,lamp=0xffd890,lamps=12)=>{const ry=n<9?PI/n:0;p('a',Cy(10.4,11.2,1,n),rim,0,-.08,0,{ry});p('a',Cy(9.6,9.6,.12,n),floor,0,.42,0,{ry});p('a',Ri(6.2,6.7),mark,0,.52,0,{rx:flat});p('a',Ri(3.6,3.8),mid,0,.52,0,{rx:flat});p('a',Ri(1.6,1.95),mark,0,.52,0,{rx:flat});
@@ -98,5 +99,53 @@ crystara(p){pad(p,6,0x4a3560,0xcdb4e0,0x59f0ff,0xff7ad8,0xff9ae8);p('g',Cy(11.8,
   around(20,(x,z)=>p('a',rough(Cy(1,1.15,1,7),.14,3),0x6a5082,x,.2,z,{s:[rand(2,6),rand(.8,3),rand(2,5)],top:0x9a78b0}),18,90);
   for(const [x,z,r]of[[-23,-19,5.5],[26,-27,7],[-34,-36,7.5],[12,-48,6]]){p('g',Sp(r,8,6),0xb48af0,x,r*.35,z,{s:[1,1.1,1]});p('a',Cy(r*1.05,r*1.15,1.4,8),0xe8dcf4,x,.4,z);p('l',To(r*1.0,.12),0xff8ae0,x,r*.5,z,{rx:flat});p('a',Bo(1.7,2.2,1),0x4a3560,x,1.3,z+r*1.05);}lampRow(p,0xff9ae8,0x4a3560);},
 };
+
+// ---------- the battle over Aqua (js/siege.js) ----------
+// what a ship can bump into: [x, z, radius, height]
+export const SOLID={
+  battle:[[-150,-60,5,40],[165,20,5,46],[60,-190,5,52],[-90,170,5,38],[-215,90,5,44],[150,175,5,40]],
+  citadel:[[0,0,15,60],[24,24,5.5,29],[-24,24,5.5,29],[24,-24,5.5,29],[-24,-24,5.5,29]],
+  fort:[[0,0,25,46]]};
+// domes seen from the air: the same shape with thin, simple ribs
+const farDome=(p,x,z,r,wall,glass)=>{p('g',Do(r),glass,x,.6,z);p('a',Cy(r*1.04,r*1.1,1.6,20),wall,x,.6,z);p('a',new THREE.TorusGeometry(r*.72,.18,4,20),wall,x,.6+r*.7,z,{rx:flat});for(let i=0;i<3;i++)p('a',new THREE.TorusGeometry(r*1.005,.15,4,12,PI),wall,x,.6,z,{ry:i*PI/3});};
+const tree=(p,x,z)=>{const h=rand(3.5,8);p('a',Cy(.25,.4,h*.5,5),0x7a5a3a,x,h*.25,z);p('a',Ic(h*.38,1),pick([0x4f8f48,0x6aa851,0x3f7a4a]),x,h*.72,z,{s:[1,1.2,1]});};
+Object.assign(SITES,{
+battle(p){
+  for(const [r0,r1,n,h0,h1]of[[430,640,40,50,130],[345,420,22,18,46]])for(let i=0;i<n;i++){const a=(i+rand(-.3,.3))/n*2*PI,r=rand(r0,r1),h=rand(h0,h1);p('a',rough(Co(1,1,14),.2,3),0x5f9150,Math.cos(a)*r,h*.4-4,Math.sin(a)*r,{s:[h*rand(1.1,1.8),h,h*rand(1.1,1.8)],ry:rand(0,6),top:h>75?0xf0f4f0:0xb4cc80});}
+  for(let i=0;i<16;i++){const a=i*2.4,r=rand(215,320),h=rand(6,15);p('a',rough(Sp(1,16,9),.1,3),0x6a9a55,Math.cos(a)*r,-2,Math.sin(a)*r,{s:[rand(20,42),h,rand(18,34)],ry:rand(0,3),top:0xa8c878});}
+  for(const [x,z,a,b]of[[-120,-150,40,26],[190,-90,34,46],[90,120,26,20],[-190,20,22,34],[-40,250,50,24]]){p('a',new THREE.CircleGeometry(1,40),0xd8c890,x,.35,z,{rx:flat,s:[a*1.12,b*1.12,1]});p('g',new THREE.CircleGeometry(1,40),0x2f86a8,x,.75,z,{rx:flat,s:[a,b,1]});}
+  for(let i=0;i<4;i++){const a=i*PI/2;p('a',Bo(9,.5,290),0x59637c,Math.sin(a)*185,.2,Math.cos(a)*185,{ry:a});for(let j=0;j<9;j++)for(const s of[1,-1]){const r=52+j*30,x=Math.sin(a)*r+Math.cos(a)*6.4*s,z=Math.cos(a)*r-Math.sin(a)*6.4*s;p('a',Cy(.12,.16,3.4,4),0x46506a,x,1.7,z);p('l',Ic(.5,0),0xffd890,x,3.6,z);}}
+  p('a',Ri(58,64,72),0x59637c,0,.55,0,{rx:flat});
+  for(const [cx,cz]of[[95,-95],[-105,85],[-120,-45],[120,75],[35,175],[-50,-170]])for(let i=0;i<4;i++){const a=i*1.57+cx,q=i?rand(13,19):0;farDome(p,cx+Math.cos(a)*q,cz+Math.sin(a)*q,i?rand(3.4,5):rand(6.5,8.5),0xf3f1ea,0x3f86b8);}
+  for(const [x,z,,h]of SOLID.battle)mast(p,x,z,h-9,0xf3f1ea,0x2f94a8);
+  for(let i=0;i<150;i++){const a=rand(0,2*PI),r=rand(72,335),x=Math.cos(a)*r,z=Math.sin(a)*r;if(Math.abs(x)<9||Math.abs(z)<9||rnd()<.12)continue;tree(p,x,z);if(rnd()<.6)tree(p,x+rand(4,8),z+rand(-6,6));}},
+// the big building of the colony
+citadel(p){const W=0xf3f1ea,D=0x3a4663,B=0x2f94a8,L=0xaef0ff,Y=0xffd890;
+  p('a',Cy(35,39,3,8),D,0,1.5,0,{ry:PI/8});p('a',Cy(32,34,1.4,8),W,0,3.6,0,{ry:PI/8});p('a',Ri(26,28,8),B,0,4.4,0,{rx:flat,rz:PI/8});
+  p('a',Cy(9.5,15,32,24),W,0,20,0);for(let i=0;i<8;i++){const a=i*PI/4;p('a',Bo(1.5,33,3.2),D,Math.cos(a)*12.2,20,Math.sin(a)*12.2,{ry:-a+PI/2,rx:0});for(let j=0;j<5;j++){const q=a+PI/8,r=14.4-j*1.12;p('l',Bo(2.6,1.5,.4),j%2?L:Y,Math.cos(q)*r,9+j*5.6,Math.sin(q)*r,{ry:-q+PI/2});}}
+  p('a',Cy(16,10,5,32),B,0,38,0);p('a',Cy(16.6,16.6,1.6,32),W,0,41,0);p('l',To(16.7,.35),L,0,41,0,{rx:flat});p('g',Do(13),0x3f86b8,0,41.8,0);for(let i=0;i<4;i++)p('a',To(13.05,.24,PI),W,0,41.8,0,{ry:i*PI/4});
+  p('a',Cy(.5,1.7,14,10),W,0,60,0);p('l',Sp(1.1,12,8),0xff6a4a,0,67.6,0);p('a',To(4,.3),B,0,59,0,{rx:flat});
+  for(const [x,z]of[[24,24],[-24,24],[24,-24],[-24,-24]]){p('a',Cy(3.4,4.8,20,16),W,x,13,z);p('a',Cy(5,3.4,3,18),B,x,24,z);p('l',Cy(4.6,4.6,.8,18),L,x,25.9,z);p('g',Do(4.2),0x3f86b8,x,26.2,z);p('a',Bo(2.6,2,19),D,x*.62,18,z*.62,{ry:Math.atan2(x,z)});}
+  for(let i=0;i<4;i++){const a=i*PI/2;p('a',Bo(8,6,5),D,Math.sin(a)*33,5,Math.cos(a)*33,{ry:a});p('l',Bo(5,3.6,.4),Y,Math.sin(a)*35.7,4.6,Math.cos(a)*35.7,{ry:a});}},
+// the same place after the pirates took it
+fort(p){const W=0x3b3644,D=0x211e29,R=0xff4a26,M=0x7a3528;
+  p('a',Cy(37,44,7,6),D,0,3.5,0);p('l',To(37.4,.4),R,0,7,0,{rx:flat});p('a',Cy(25,31,13,6),W,0,13.5,0,{ry:PI/6});p('a',Cy(16,23,13,6),D,0,26,0);
+  for(let i=0;i<6;i++){const a=i*PI/3,c=Math.cos(a),s=Math.sin(a);p('a',rough(Co(3.4,30,5),.1,3),W,c*37,15,s*37,{rz:c*.3,rx:-s*.3,top:M});p('a',Bo(2.4,14,3.6),M,c*11,37,s*11,{ry:-a});for(let j=0;j<3;j++)p('l',Bo(.5,6-j,5-j),R,c*(28.4-j*4),13+j*9,s*(28.4-j*4),{ry:-a});
+    const b=a+PI/6;p('a',Bo(6,5,8),W,Math.cos(b)*31,9,Math.sin(b)*31,{ry:-b+PI/2});p('l',Bo(3.6,1,8.3),0xffa04a,Math.cos(b)*31,10,Math.sin(b)*31,{ry:-b+PI/2});}
+  p('l',Cy(6.4,6.4,13,20),0xff5a2a,0,38,0);p('a',Cy(14,17,3,6),D,0,45,0);p('a',Co(13,17,6),W,0,55,0);p('a',Cy(.3,.8,14,6),M,0,68,0);p('l',Sp(1.1,10,8),R,0,75,0);},
+// a post that feeds the shield of the fort
+generator(p){p('a',Cy(6,7.4,2.4,8),0x211e29,0,1.2,0);for(let i=0;i<3;i++){const a=i*2.094;p('a',Bo(1.4,13,2.2),0x3b3644,Math.cos(a)*4.6,7.6,Math.sin(a)*4.6,{ry:-a,rz:Math.cos(a)*.16,rx:-Math.sin(a)*.16});}p('l',Ic(2.9,2),0xff5a2a,0,13.4,0);p('a',To(4.4,.45),0x7a3528,0,13.4,0,{rx:flat});p('a',To(3.4,.3),0x7a3528,0,13.4,0);p('l',Cy(5.2,5.2,.4,8),0xff8a4a,0,2.5,0);}});
+// turrets: foot and head are apart, because the head turns. Barrels point to -z.
+const arms=(p,w,d,l,big)=>{p('a',Sp(1.5,14,10),d,0,0,0);p('a',Bo(3,2,3.6),w,0,.5,.5);if(big){for(const s of[1,-1]){p('a',Bo(1.9,2.4,4.4),w,s*2.2,1,-.3);for(let i=0;i<4;i++)p('l',Cy(.36,.36,.2,10),l,s*2.2+(i%2?.45:-.45),1+(i>1?.55:-.55),-2.6,{rx:PI/2});}}
+  else for(const s of[1,-1]){p('a',Cy(.32,.42,5,10),d,s*.95,.5,-3,{rx:PI/2});p('a',Cy(.52,.52,.8,10),w,s*.95,.5,-5.2,{rx:PI/2});}p('l',Bo(1.6,.35,.3),l,0,1.2,-1.4);};
+Object.assign(SITES,{
+  padFoot(p){p('a',Cy(4.6,5.2,.9,8),0x3a4663,0,.45,0);p('l',Ri(3.4,3.9,32),0x59f0c8,0,.98,0,{rx:flat});p('l',Bo(.5,.1,2.4),0x59f0c8,0,1,0);p('l',Bo(2.4,.1,.5),0x59f0c8,0,1,0);},
+  foot(p){p('a',Cy(3.1,3.9,2.2,8),0x3a4663,0,1.8,0);p('a',Cy(1.7,2.3,2,14),0xf3f1ea,0,3.7,0);p('l',To(2.9,.16),0x7fe8ff,0,2.9,0,{rx:flat});},
+  gunHead(p){arms(p,0xf3f1ea,0x2f94a8,0x7fe8ff,false);},rocketHead(p){arms(p,0xf3f1ea,0x2f94a8,0xffc25a,true);},
+  foeFoot(p){p('a',Cy(3.4,4.6,3,6),0x211e29,0,1.5,0);p('a',Cy(1.8,2.6,2.4,6),0x3b3644,0,4,0);p('l',To(3,.18),0xff4a26,0,3.1,0,{rx:flat});},
+  foeHead(p){arms(p,0x4a4250,0x7a3528,0xff4a26,false);}});
 const cache={};
 export function getSite(k){if(!cache[k]){seed=9176+k.length*331+k.charCodeAt(0)*97;cache[k]=site(SITES[k]);cache[k].visible=false;}return cache[k];}
+
+// another copy of a place, for things that stand in several spots; the shape itself is shared
+export function copySite(k){const o=new THREE.Group();for(const m of getSite(k).children){const c=new THREE.Mesh(m.geometry,m.material);c.castShadow=m.castShadow;c.receiveShadow=m.receiveShadow;o.add(c);}return o;}

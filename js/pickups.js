@@ -1,6 +1,7 @@
 // Things to fly into: power-ups, crystal trails and boost gates.
 import * as THREE from 'three';
 import {rocketMesh} from './fx.js';
+import {bend} from './track.js';
 export const POWER={
   repair:{label:'Repair',glyph:'+',color:'#6fe39a',w:3,msg:'Hull repaired'},
   hullx:{label:'Hull ×1.5',glyph:'×1.5',color:'#ff7f9d',w:1.6,msg:'Hull ×1.5'},
@@ -44,7 +45,7 @@ export function makePickups(scene,glow){
     update(dt,move,T,ship,r,magnet,on){
       for(const i of items){if(!i.on)continue;const p=i.m.position;p.z+=move;i.h.rotation.set(T*1.3,T*1.9,0);if(i.k.visible)i.k.rotation.set(-.6,T*1.6,0);i.s.scale.setScalar(3.6+Math.sin(T*4)*.2);if(ship){if(magnet)pull(p,ship,dt,26*magnet);if(p.distanceTo(ship)<r+2.3){i.on=i.m.visible=false;on.power(i.kind,p);}}if(p.z>3)i.on=i.m.visible=false;}
       for(let j=0;j<NC;j++){const c=crystals[j];if(c.on){c.p.z+=move;if(ship){if(magnet)pull(c.p,ship,dt,45*magnet);if(c.p.distanceTo(ship)<r+1.5){c.on=false;on.crystal(c.p);}}if(c.p.z>3)c.on=false;}
-        e.set(.2,T*2.2+c.a,.15);q.setFromEuler(e);one.setScalar(c.on?1:0);mt.compose(c.on?c.p:v.set(0,-9999,0),q,one);cm.setMatrixAt(j,mt);}
+        e.set(.2,T*2.2+c.a,.15);q.setFromEuler(e);one.setScalar(c.on?1:0);if(c.on){v.copy(c.p);if(bend.on){v.x+=bend.x(v.z);v.y+=bend.y(v.z);}}mt.compose(c.on?v:v.set(0,-9999,0),q,one);cm.setMatrixAt(j,mt);}
       cm.instanceMatrix.needsUpdate=true;
       for(const g of gates){if(!g.on)continue;const p=g.m.position,z0=p.z;p.z+=move;g.m.rotation.z=T*.7;if(ship&&z0<0&&p.z>=0&&Math.hypot(p.x-ship.x,p.y-ship.y)<5.4){on.gate(p);g.on=g.m.visible=false;}if(p.z>14)g.on=g.m.visible=false;}}};
   function pull(p,s,dt,R){v.subVectors(s,p);const d=v.length();if(d<R&&p.z>-R)p.addScaledVector(v.normalize(),Math.min(d,dt*(55+90*(1-d/R))));}

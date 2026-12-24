@@ -1,10 +1,10 @@
 const {chromium}=require('/opt/node22/lib/node_modules/playwright');const http=require('http'),fs=require('fs'),path=require('path');
 const T={html:'text/html',js:'text/javascript',css:'text/css',json:'application/json',png:'image/png',jpg:'image/jpeg'};
-exports.open=async(o={})=>{const srv=http.createServer((q,r)=>{const f=path.join('/home/user/sg',q.url==='/'?'index.html':decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':T[f.split('.').pop()]||'text/plain'});r.end(d);});}).listen(0);
+exports.open=async(o={})=>{const srv=http.createServer((q,r)=>{const f=path.join(process.env.SG||'/home/user/sg',q.url==='/'?'index.html':decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,d)=>{if(e){r.writeHead(404);return r.end();}r.writeHead(200,{'content-type':T[f.split('.').pop()]||'text/plain'});r.end(d);});}).listen(0);
  const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--disable-gpu-watchdog']});
  const c=await b.newContext({viewport:{width:960,height:540},...o});const p=await c.newPage();p.on('pageerror',e=>console.log('PAGEERR',e.message));p.on('console',m=>{if(['error','warning'].includes(m.type()))console.log(m.type(),m.text().slice(0,900));});
  await p.route('**/cdn.jsdelivr.net/**',r=>{const u=r.request().url().replace(/.*three@0.165.0\//,'');r.fulfill({path:'/home/user/t/package/'+u,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});});await p.route('**/fonts.g*/**',r=>r.abort());
- await p.addInitScript(()=>{const q=window.requestAnimationFrame.bind(window);window.__raf=q;let n=0;window.requestAnimationFrame=f=>(f.name==='tick'&&n++>0)?0:q(f);localStorage.setItem('sg-quality','"high"');localStorage.setItem('sg-tune','false');});
+ await p.addInitScript(()=>{const q=window.requestAnimationFrame.bind(window);window.__raf=q;let n=0;window.requestAnimationFrame=f=>(f.name==='tick'&&n++>0)?0:q(f);localStorage.setItem('sg-quality','"high"');localStorage.setItem('sg-tune','false');if(!window.name)localStorage.setItem('sg-tut','false');});
  await p.goto('http://localhost:'+srv.address().port);await p.waitForFunction(()=>window.__sg&&!document.getElementById('loading'),null,{timeout:60000});
  if(!o.hold)await p.evaluate(()=>{const g=__sg.go;__sg.go=async c=>{await g(c);__sg.state.hold=0;};});
  p.run=(n,dt=1/60)=>p.evaluate(([n,dt])=>{for(let i=0;i<n;i++)__sg.step(dt);__sg.composer.render();},[n,dt]);

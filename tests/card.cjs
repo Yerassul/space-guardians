@@ -1,0 +1,6 @@
+const {open}=require('./shot.cjs');(async()=>{const k=process.argv[2];const p=await open({viewport:{width:1120,height:630}});
+await p.evaluate(async k=>{await __sg.go({mode:'siege',m:__sg.BATTLES.find(b=>b.type===k)});document.getElementById('hud').style.opacity=0;document.getElementById('load').style.display='none';const S=__sg.siege,s=__sg.state,P=__sg.shipRoot.position;const st=n=>{for(let i=0;i<n;i++)__sg.step(1/60);};
+if(k==='defend'){S.scrap=2000;S.t=20;for(let i=0;i<8;i++){P.set(S.guns[i].x,20,S.guns[i].z);S.buy(i%2?'rocket':'gun');}S.wave=4;S.build=false;S.wt=0;S.queue=[{t:999,k:'raider',a:0}];
+ P.set(34,10,150);S.yaw=.3;S.cam.yaw=.3;st(70);const put=(k,x,y,z)=>{const f=S.spawn(k,0);f.p.set(x,-34+y,z);f.d.set(-x*.4,-.05,-z).normalize();};put('bomber',-50,62,-60);put('bomber',10,78,-130);put('raider',-20,50,40);put('raider',40,56,10);put('raider',-60,40,60);put('guard',70,70,-60);st(24);}
+else{P.set(30,16,200);S.yaw=.2;S.cam.yaw=.2;st(60);for(const [x,y,z] of[[-30,60,90],[40,50,110],[0,80,60]]){const f=S.spawn('raider',0);f.p.set(x,-34+y,z);f.d.set(.2,0,1);}st(16);}
+s.hp=99;__sg.composer.render();document.querySelectorAll('#hud,#pop,#count').forEach(e=>e.style.display='none');},k);await p.screenshot({path:`card_${k}.png`});await p.done();})();

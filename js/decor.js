@@ -1,6 +1,7 @@
 // Scenery outside the flight lane: moons and glowing clouds that stand far away, and stations, satellites and wrecks that drift past.
 // Nothing here can be hit. Every model is one or two draw calls.
 import * as THREE from 'three';
+import {metalwork,SURF} from './surface.js';
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 const rand=(a,b)=>a+Math.random()*(b-a),pick=l=>l[(Math.random()*l.length)|0];
 const col=new THREE.Color();
@@ -38,16 +39,16 @@ function moonTex(a,b,c){const k=document.createElement('canvas');k.width=512;k.h
   const t=new THREE.CanvasTexture(k);t.colorSpace=THREE.SRGBColorSpace;return t;}
 export function makeDecor(scene,glow){
   let up=0,front=-1e9;const root=new THREE.Group(),far=new THREE.Group();scene.add(root,far);
-  const mat=new THREE.MeshLambertMaterial({vertexColors:true}),lampMat=new THREE.MeshBasicMaterial({vertexColors:true}),geo={},get=k=>geo[k]||(geo[k]=model(MODELS[k]));
+  const mat=metalwork(new THREE.MeshLambertMaterial({vertexColors:true})),lampMat=new THREE.MeshBasicMaterial({vertexColors:true}),geo={},get=k=>geo[k]||(geo[k]=model(MODELS[k]));
   const props=Array.from({length:5},()=>{const g=new THREE.Group(),a=new THREE.Mesh(undefined,mat),b=new THREE.Mesh(undefined,lampMat);g.add(a,b);g.visible=false;root.add(g);return{g,a,b,rx:0,ry:0};});
   const puffs=Array.from({length:4},()=>{const s=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,blending:THREE.AdditiveBlending,depthWrite:false,transparent:true,opacity:.13,fog:false}));root.add(s);return s;});
-  const moonMat=t=>new THREE.ShaderMaterial({uniforms:{map:{value:t}},vertexShader:`varying vec3 n,v;varying vec2 t;void main(){t=uv;vec4 w=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=-w.xyz;gl_Position=projectionMatrix*w;}`,
-    fragmentShader:`varying vec3 n,v;varying vec2 t;uniform sampler2D map;void main(){vec3 N=normalize(n);float l=clamp(dot(N,normalize(vec3(.55,.45,.6))),0.,1.),r=pow(clamp(1.-dot(N,normalize(v)),0.,1.),3.);vec3 c=texture2D(map,t).rgb;gl_FragColor=vec4(c*(.1+l*.85)+vec3(.25,.4,.65)*r*(.15+l)*.5,1.);}`});
+  const moonMat=t=>new THREE.ShaderMaterial({uniforms:{map:{value:t},grain:SURF.grain},vertexShader:`varying vec3 n,v,e,s;varying vec2 t;void main(){t=uv;float k=max(length(position.xz),.02);vec3 q=vec3(position.z/k,0.,-position.x/k);e=normalMatrix*q;s=normalMatrix*cross(normal,q);vec4 w=modelViewMatrix*vec4(position,1.);n=normalize(normalMatrix*normal);v=-w.xyz;gl_Position=projectionMatrix*w;}`,
+    fragmentShader:`varying vec3 n,v,e,s;varying vec2 t;uniform sampler2D map,grain;float H(vec2 q){return dot(texture2D(map,q).rgb,vec3(.33));}void main(){vec3 N0=normalize(n);vec4 gr=texture2D(grain,t*vec2(6.,3.));float h=H(t);vec2 g=vec2(H(t+vec2(.004,0.))-h,H(t+vec2(0.,.008))-h)*3.2-(gr.gb-.5)*.9;vec3 N=normalize(N0-normalize(e)*g.x-normalize(s)*g.y),L=normalize(vec3(.7,.45,.42));float l=clamp(dot(N,L),0.,1.)*smoothstep(-.1,.15,dot(N0,L)),r=pow(clamp(1.-dot(N,normalize(v)),0.,1.),3.);vec3 c=texture2D(map,t).rgb*(.72+gr.r*.56);gl_FragColor=vec4(c*(.07+l*1.12)+vec3(.25,.4,.65)*r*(.15+l)*.5,1.);}`});
   const sets={};let S=null,moons=[];
   const place=(o,z)=>{const m=get(pick(S.pass)),s=Math.random()<.5?-1:1,q=rand(3,6.5);o.a.geometry=m.body;o.b.visible=!!m.lamps;if(m.lamps)o.b.geometry=m.lamps;o.g.scale.setScalar(q);
     if(Math.random()<.7)o.g.position.set(s*rand(58,120),rand(-26,40),z);else o.g.position.set(rand(-40,40),s*rand(44,62),z);o.g.rotation.set(rand(-.5,.5),rand(0,6.28),rand(-.5,.5));o.rx=rand(-.05,.05);o.ry=rand(-.14,.14);o.g.visible=true;};
   const puff=(s,z)=>{const k=rand(120,230);s.scale.set(k*1.7,k,1);s.material.color.set(pick(S.puff));s.position.set((Math.random()<.5?-1:1)*rand(90,260),rand(-110,130),z);};
-  return{models(add){for(const k of new Set(S.pass)){const m=get(k);add(m.body,mat);if(m.lamps)add(m.lamps,lampMat);}},rich(v){puffs.forEach(s=>s.visible=v);}, // the glowing clouds cost the most fill, so only the High setting has them
+  return{tint:id=>(SETS[id]||SETS.abyss).puff,models(add){for(const k of new Set(S.pass)){const m=get(k);add(m.body,mat);if(m.lamps)add(m.lamps,lampMat);}},rich(v){puffs.forEach(s=>s.visible=v);}, // the glowing clouds cost the most fill, so only the High setting has them
     show(v){root.visible=far.visible=v;},limit(z){front=z;}, // nothing new appears farther away than this
     lift(v){up=v;root.position.y=v*320;}, // 0..1: slides everything up and out of view as the ship goes down
     

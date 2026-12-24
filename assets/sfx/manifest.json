@@ -672,6 +672,72 @@
   "prompt": "Quiet space hangar ambience, distant machinery, soft ventilation, faint radio hum, calm, no music, seamless loop"
  },
  {
+  "name": "turret",
+  "seconds": 0.26,
+  "generation": "FUNr4JJIQM9Q1gvTmVH1",
+  "prompt": "Anti-aircraft cannon, one single shot, sharp loud crack with metallic clank, bright, close, dry"
+ },
+ {
+  "name": "turret",
+  "seconds": 0.58,
+  "generation": "CGWfpGzVVogazukwvOKq",
+  "prompt": "Anti-aircraft cannon, one single shot, sharp loud crack with metallic clank, bright, close, dry"
+ },
+ {
+  "name": "turret",
+  "seconds": 0.63,
+  "generation": "A7SIu9g4MHdnbytwnuHU",
+  "prompt": "Anti-aircraft cannon, one single shot, sharp loud crack with metallic clank, bright, close, dry"
+ },
+ {
+  "name": "turret_up",
+  "seconds": 1.36,
+  "generation": "XBvgSo0ZpcOnghVlyKd0",
+  "prompt": "Turret deploying from the ground, servo motors, metal plates locking, power on"
+ },
+ {
+  "name": "siren",
+  "seconds": 5.0,
+  "generation": "ukRJpwlgtItfiUHnY9aj",
+  "prompt": "Air raid siren, loud steady wailing tone rising and falling, clear"
+ },
+ {
+  "name": "base_hit",
+  "seconds": 1.18,
+  "generation": "wR8xh6KZAbcA9TQY1IQl",
+  "prompt": "Large building hit by a missile, concrete blast with falling rubble"
+ },
+ {
+  "name": "base_hit",
+  "seconds": 1.18,
+  "generation": "MpbXkVe0BldlApv9IMsv",
+  "prompt": "Large building hit by a missile, concrete blast with falling rubble"
+ },
+ {
+  "name": "base_hit",
+  "seconds": 1.09,
+  "generation": "HELbRe6x7zTASxSVNa69",
+  "prompt": "Large building hit by a missile, concrete blast with falling rubble"
+ },
+ {
+  "name": "base_down",
+  "seconds": 3.8,
+  "generation": "3kCJPW55IbjK9o0GUeU8",
+  "prompt": "Huge futuristic building collapsing, chain of explosions, steel groaning, massive crash, dust"
+ },
+ {
+  "name": "wave",
+  "seconds": 2.19,
+  "generation": "0B1SAkhiwxLQiVYt5Yy7",
+  "prompt": "Enemy wave approaching, deep war horn synth with rising distant engines"
+ },
+ {
+  "name": "saved",
+  "seconds": 2.96,
+  "generation": "WFDoi4EcssNngOFxOCQO",
+  "prompt": "Defense successful, warm heroic synth swell with distant cheering soldiers"
+ },
+ {
   "name": "amb_ice",
   "seconds": 12.0,
   "generation": "xTidCOIXpsAGiYzLNvlX",

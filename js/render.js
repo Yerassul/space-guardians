@@ -19,7 +19,7 @@ export class Pipe{
     this.mDown=mk(`uniform sampler2D t;uniform vec2 px;void main(){vec3 c=texture2D(t,vUv).rgb*4.;c+=texture2D(t,vUv+px*vec2(1.,1.)).rgb+texture2D(t,vUv+px*vec2(-1.,1.)).rgb+texture2D(t,vUv+px*vec2(1.,-1.)).rgb+texture2D(t,vUv+px*vec2(-1.,-1.)).rgb;gl_FragColor=vec4(c/8.,1.);}`,{t:t(),px:px()});
     this.mUp=mk(`uniform sampler2D t,b;uniform vec2 px;vec3 s(float x,float y){return texture2D(t,vUv+px*vec2(x,y)).rgb;}
       void main(){vec3 c=s(-2.,0.)+s(2.,0.)+s(0.,2.)+s(0.,-2.)+2.*(s(-1.,1.)+s(1.,1.)+s(1.,-1.)+s(-1.,-1.));gl_FragColor=vec4(texture2D(b,vUv).rgb+c/12.*.85,1.);}`,{t:t(),b:t(),px:px()});
-    this.mOut=mk(`uniform sampler2D t,b;uniform float k;void main(){vec3 c=texture2D(t,vUv).rgb;c=vec3(c.r>=0.?c.r:0.,c.g>=0.?c.g:0.,c.b>=0.?c.b:0.);gl_FragColor=vec4(min(c,60.)+texture2D(b,vUv).rgb*k,1.);
+    this.mOut=mk(`uniform sampler2D t,b;uniform float k;void main(){vec3 c=texture2D(t,vUv).rgb;c=vec3(c.r>=0.?c.r:0.,c.g>=0.?c.g:0.,c.b>=0.?c.b:0.);vec2 q=vUv-.5;gl_FragColor=vec4((min(c,60.)+texture2D(b,vUv).rgb*k)*(1.-dot(q,q)*.42),1.);
       #include <tonemapping_fragment>
       #include <colorspace_fragment>
       }`,{t:t(),b:t(),k:{value:.3}});
@@ -30,8 +30,9 @@ export class Pipe{
     if(this.main.samples!==aa){this.main.samples=aa;this.main.dispose();}this.main.setSize(w,h);
     let x=w>>2,y=h>>2;this.down.forEach((d,i)=>{d.setSize(Math.max(2,x),Math.max(2,y));if(i<4)this.up[i].setSize(Math.max(2,x),Math.max(2,y));x>>=1;y>>=1;});}
   pass(mat,to,src,b){const u=mat.uniforms;u.t.value=src.texture;if(u.px)u.px.value.set(1/src.width,1/src.height);if(b)u.b.value=b.texture;this.quad.material=mat;this.renderer.setRenderTarget(to);this.renderer.render(this.qs,this.qc);}
-  render(){const r=this.renderer;
-    r.setRenderTarget(this.sky);r.render(this.skyScene,this.camera);
+  // covered: something else fills the whole view (the sky of a planet), so space behind it is not drawn
+  render(){const r=this.renderer,c=this.covered;this.scene.background=c?null:this.sky.texture;
+    if(!c){r.setRenderTarget(this.sky);r.render(this.skyScene,this.camera);}
     r.setRenderTarget(this.main);r.render(this.scene,this.camera);
     this.pass(this.mBright,this.down[0],this.main);for(let i=1;i<5;i++)this.pass(this.mDown,this.down[i],this.down[i-1]);
     let s=this.down[4];for(let i=3;i>=0;i--){this.pass(this.mUp,this.up[i],s,this.down[i]);s=this.up[i];}

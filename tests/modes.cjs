@@ -2,9 +2,9 @@
 // Watches for: errors, numbers that are not numbers, words like "undefined" on the screen, and things left over after the end.
 const {open}=require('./shot.cjs');(async()=>{const [k,n]=process.argv.slice(2).map(Number);const p=await open({viewport:{width:480,height:270}});await p.addStyleTag({content:'#load{display:none!important}'});await p.mouse.click(3,3);
 await p.evaluate(()=>{const w=window.setTimeout;window.setTimeout=(f,t,...a)=>w(f,Math.min(t||0,30),...a);});
-const list=await p.evaluate(()=>{const l=__sg.MISSIONS.map((m,i)=>'m'+i),M=Object.keys(__sg.MAPS);return [...l,...M.map(m=>'race:'+m),...M.map(m=>'endless:'+m)];});const ships=await p.evaluate(()=>Object.keys(__sg.SHIPS));let bad=0,cnt=0;const t0=Date.now();
+const list=await p.evaluate(()=>{const l=[...__sg.MISSIONS.map((m,i)=>'m'+i),'war:0','war:1'],M=Object.keys(__sg.MAPS);return [...l,...M.map(m=>'race:'+m),...M.map(m=>'endless:'+m)];});const ships=await p.evaluate(()=>Object.keys(__sg.SHIPS));let bad=0,cnt=0;const t0=Date.now();
 for(let i=k;i<list.length;i+=n){const a=list[i],ship=ships[i%9];const r=await p.evaluate(async([a,ship])=>{const g=__sg,s=g.state,out=[],R=Math.random;g.setShip(ship);
- const c=a[0]==='m'?{mode:'mission',m:g.MISSIONS[+a.slice(1)]}:{mode:a.split(':')[0],map:a.split(':')[1]};await g.go(c);
+ const c=a[0]==='w'?{mode:'siege',m:g.BATTLES[+a[4]]}:a[0]==='m'?{mode:'mission',m:g.MISSIONS[+a.slice(1)]}:{mode:a.split(':')[0],map:a.split(':')[1]};await g.go(c);
  const check=w=>{for(const q of['x','y','vx','vy','speed','hp','sh','heat','score','dist','boost','spike','warp','target','shake'])if(!Number.isFinite(s[q]))out.push(w+' '+q+'='+s[q]);const t=document.getElementById('hud').innerText+document.getElementById('over').innerText;if(/undefined|NaN|Infinity|null/.test(t))out.push(w+' text '+t.match(/.{0,20}(undefined|NaN|Infinity|null).{0,20}/)[0]);
    for(const o of g.rocks)if(o.active&&!Number.isFinite(o.m.position.x+o.m.position.y+o.m.position.z)){out.push(w+' rock lost');break;}if(!Number.isFinite(g.camera.position.length()))out.push('camera');};
  const press=id=>document.getElementById(id).dispatchEvent(new PointerEvent('pointerdown',{bubbles:true,pointerId:3}));

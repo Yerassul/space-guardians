@@ -1,6 +1,0 @@
-// autoplay bot: does it survive, does anything throw, how do runs end
-const {open}=require('./shot.cjs');(async()=>{const p=await open();
-for(const [m,s] of [['abyss','scout'],['frozen','interceptor'],['crimson','hauler'],['shattered','breaker'],['abyss','interceptor']]){const r=await p.evaluate(async([m,s])=>{const g=__sg;await g.setMap(m);g.setShip(s);g.start();let t=0;const st=g.state;const got={};
- while(t<180&&st.mode==='play'){if(Math.round(t*60)%4===0){let fx=0,fy=0;const e=(o,w)=>{fx+=o[0]*w;fy+=o[1]*w};for(const k of g.rocks){if(!k.active)continue;const q=k.m.position;if(q.z>2||q.z<-90)continue;const dx=st.x-q.x,dy=st.y-q.y,d=Math.hypot(dx,dy),c=k.r+2.5;if(d<c+2){const w=(c+2-d)*(1+60/(8-q.z));fx+=dx/(d+.1)*w;fy+=dy/(d+.1)*w;}}fx-=st.x*.03;fy-=st.y*.05;for(const o of g.picks.items)if(o.on&&o.m.position.z>-200){fx+=(o.m.position.x-st.x)*.15;fy+=(o.m.position.y-st.y)*.15}const l=Math.max(1,Math.hypot(fx,fy));st.ix=fx/l;st.iy=fy/l;st.btnFire=true;}
- g.step(1/60);t+=1/60;if(st.ev)got[st.ev]=1;}return {m,s,t:t.toFixed(0),mode:st.mode,hp:st.hp,max:st.maxHp,score:Math.floor(st.score),gems:st.gems,ev:Object.keys(got).join(),why:document.getElementById('overWhy').textContent,active:g.rocks.filter(k=>k.active).length};},[m,s]);console.log(JSON.stringify(r));}
-await p.done();})();

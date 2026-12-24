@@ -1,0 +1,8 @@
+// uploads and new shaders during a battle must be 0; prints the load of a frame
+const {open}=require('./shot.cjs');(async()=>{const k=process.argv[2];const p=await open(process.env.PH?{viewport:{width:844,height:390},isMobile:true,hasTouch:true,deviceScaleFactor:1}:{});console.log(k,JSON.stringify(await p.evaluate(async k=>{const R=__sg.renderer,gl=R.getContext(),out={};let up=0,ln=0;const names=[];
+for(const f of['texImage2D','texSubImage2D','texStorage2D','bufferData','linkProgram']){const o=gl[f].bind(gl);gl[f]=(...a)=>{if(f==='linkProgram'||f==='bufferData'||f[0]==='t'){up++;names.push(f);}return o(...a);};}
+await __sg.go({mode:'siege',m:__sg.BATTLES.find(b=>b.type===k)});const S=__sg.siege,s=__sg.state;s.hold=0;up=0;names.length=0;const pr=R.info.programs.length,tx=R.info.memory.textures,ge=R.info.memory.geometries;R.info.autoReset=false;let calls=[],tri=[];
+const step=n=>{for(let i=0;i<n;i++){R.info.reset();s.hp=s.maxHp;__sg.step(1/20);__sg.composer.render();calls.push(R.info.render.calls);tri.push(R.info.render.triangles);}};s.btnFire=true;
+if(k==='defend'){S.scrap=900;S.wave=4;S.t=.2;for(let i=0;i<4;i++)S.buy(i%2?'gun':'rocket');step(60);S.rocket();__sg.doSpike();step(50);S.hurtBase(400,S.base.p);step(20);S.hurtBase(2000,S.base.p);step(40);}
+else{S.spawn('raider');step(30);S.rocket();for(const o of S.posts)if(o.kind==='generator')S.kill(o);step(25);for(const o of S.posts)if(o.inner)S.kill(o);step(40);S.hit(S.base,999,S.base.p);step(40);}
+return{uploads:up,names:[...new Set(names)],prog:[pr,R.info.programs.length],tex:[tx,R.info.memory.textures],geo:[ge,R.info.memory.geometries],calls:[Math.max(...calls),Math.round(calls.reduce((a,b)=>a+b)/calls.length)],tri:Math.max(...tri),mode:s.mode};},k)));await p.done();})();

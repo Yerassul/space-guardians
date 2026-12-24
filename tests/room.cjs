@@ -1,0 +1,2 @@
+const {open}=require('./shot.cjs');(async()=>{const p=await open({viewport:{width:740,height:340},hasTouch:true,isMobile:true});await p.goto(p.url()+'index.html?room=ab3de');await p.waitForFunction(()=>window.__sg&&!document.getElementById('loading'));await p.waitForTimeout(500);console.log(await p.inputValue('#onCode'),await p.evaluate(()=>document.getElementById('online').classList.contains('hide')));
+const q=await p.context().newPage();await p.evaluate(()=>{localStorage.removeItem('sg-tut');});await p.done();})();
