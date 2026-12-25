@@ -24,7 +24,7 @@ const BASE=1000,PADS=8,PAUSE=16;
 const TURRET={gun:{hp:60,range:118,cd:.36,dmg:2.1},rocket:{hp:60,range:150,cd:4.4,dmg:22}};
 export function makeSiege(c){
   const {scene,glow,fx,state,snd,land,picks}=c,root=new THREE.Group();root.visible=false;scene.add(root);
-  const S={on:false,kind:'defend',root,yaw:0,pitch:0,cam:{yaw:0,vyaw:0,pitch:0,vp:0},stage:0,wave:0,build:false,t:0,scrap:0,base:null,foes:[],posts:[],guns:[],free:[],queue:[],fall:null,end:0,lock:null,edge:false};
+  const S={view:{shake:1,away:1,aim:true},on:false,kind:'defend',root,yaw:0,pitch:0,cam:{yaw:0,vyaw:0,pitch:0,vp:0},stage:0,wave:0,build:false,t:0,scrap:0,base:null,foes:[],posts:[],guns:[],free:[],queue:[],fall:null,end:0,lock:null,edge:false};
   const P=c.ship.position,A=new V3(),B=new V3(),C=new V3(),D=new V3(),F=new V3(),up=new V3(0,1,0),q=new THREE.Quaternion(),m4=new THREE.Matrix4(),one=new V3(1,1,1),col=new THREE.Color();
   // ---------- pieces ----------
   const field=getSite('battle'),keep=getSite('citadel'),fort=getSite('fort');root.add(field,keep,fort);
@@ -80,7 +80,7 @@ export function makeSiege(c){
   // the target the nose points at: a cone, wider close by, so that a thumb on a phone can hit
   function aim(cone,far){fwd();let best=null,bs=1;for(const k of targets()){A.subVectors(k.p,P);const d=A.length();if(d>far)continue;const a=Math.acos(clamp(A.dot(F)/d,-1,1)),w=cone+Math.atan(k.r/d),s=a/w+d/far*.35+(k===S.lock?-.15:0);if(a<w&&s<bs){bs=s;best=k;}}return best;}
   const lead=(k,from,speed,o)=>{o.copy(k.p);if(k.air)o.addScaledVector(k.d,k.f.speed*(k.slow||1)*from.distanceTo(k.p)/speed);return o.sub(from).normalize();};
-  S.fire=()=>{const k=S.lock&&S.lock.active?S.lock:null,side=S.gun=-(S.gun||1);fwd();if(k){lead(k,P,300,B);if(k===S.base)B.set(k.p.x-P.x,clamp(k.p.y,FLOOR+10,FLOOR+44)-P.y,k.p.z-P.z).normalize();}else B.copy(F);
+  S.fire=()=>{const k=S.view.aim&&S.lock&&S.lock.active?S.lock:null,side=S.gun=-(S.gun||1);fwd();if(k){lead(k,P,300,B);if(k===S.base)B.set(k.p.x-P.x,clamp(k.p.y,FLOOR+10,FLOOR+44)-P.y,k.p.z-P.z).normalize();}else B.copy(F);
     C.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));for(const a of state.pw.triple>0?[-.07,0,.07]:[0]){D.copy(B).addScaledVector(C,a+rand(-.004,.004));D.y+=rand(-.004,.004);A.copy(P).addScaledVector(C,side*c.gunX()).addScaledVector(F,2.4);bolt('me',A,D.normalize(),300,c.def().dmg*2.9);}};
   S.rocket=()=>{if(state.missiles<=0){c.pop('No rockets. Shoot down bombers or land on the green pad');snd.play('denied');return;}const q=c.rocketOf(),n=q.n||1,first=aim(.45,330);let got=0;const used=[];
     C.set(Math.cos(S.yaw),0,-Math.sin(S.yaw));for(let i=0;i<n;i++){let t=i?null:first;if(i){let bd=1e9;for(const k of targets()){if(used.includes(k))continue;const d=k.p.distanceTo(P);if(d<240&&d<bd&&A.subVectors(k.p,P).dot(fwd())>0){bd=d;t=k;}}t=t||first;}used.push(t);const s=n>1?i-(n-1)/2:(S.gun=-(S.gun||1))*.7;A.copy(P).addScaledVector(C,s*1.6);A.y-=.8;B.copy(fwd()).addScaledVector(C,s*.16).normalize();if(launch('me',A,B,t,(n>2?20:n>1?32:44),q))got++;}
@@ -224,7 +224,7 @@ export function makeSiege(c){
     const pull=c.act('claws')?300:state.pw.magnet>0?70:16;for(const i of picks.items){if(!i.on)continue;const p=i.m.position,l=p.distanceTo(P);i.life-=own;i.h.rotation.set(c.time()*1.3,c.time()*1.9,0);if(i.k.visible)i.k.rotation.set(-.6,c.time()*1.6,0);const z=5.4+Math.sin(c.time()*4)*.3;i.s.scale.setScalar(z);if(l<pull&&c.alive())p.addScaledVector(A.subVectors(P,p).normalize(),Math.min(l,own*(60+60*(1-l/pull))));if(l<P_R()+4&&c.alive()){i.on=i.m.visible=false;c.power(i.kind,p);}else if(i.life<0)i.on=i.m.visible=false;}}
   // ---------- camera ----------
   S.look=(cam,dt,T,hold)=>{const o=S.cam,n=Math.ceil(dt/.009),h=dt/n,w=6.2;let d=Math.atan2(Math.sin(S.yaw-o.yaw),Math.cos(S.yaw-o.yaw));o.yaw=S.yaw-d;for(let i=0;i<n;i++){o.vyaw+=((S.yaw-o.yaw)*w*w-1.7*w*o.vyaw)*h;o.yaw+=o.vyaw*h;o.vp+=((S.pitch-o.pitch)*25-8.5*o.vp)*h;o.pitch+=o.vp*h;}
-    const far=S.end?26:15,p=o.pitch*.72,cx=-Math.sin(o.yaw)*Math.cos(p),cz=-Math.cos(o.yaw)*Math.cos(p),sh=state.shake*state.shake*.7;
+    const far=S.end?26:15*S.view.away,p=o.pitch*.72,cx=-Math.sin(o.yaw)*Math.cos(p),cz=-Math.cos(o.yaw)*Math.cos(p),sh=state.shake*state.shake*.7*S.view.shake;
     cam.position.set(P.x-cx*far,P.y-Math.sin(p)*far+(S.end?9:4.3)+Math.sin(T*1.03)*.12+(Math.sin(T*53)+Math.sin(T*83))*.4*sh,P.z-cz*far);cam.position.x+=(Math.sin(T*47)+Math.sin(T*71+1))*.4*sh;
     for(const [x,z,r,hh]of S.solid){const dx=cam.position.x-x,dz=cam.position.z-z,l=Math.hypot(dx,dz)||1;if(l<r+1.5&&cam.position.y<FLOOR+hh){cam.position.x=x+dx/l*(r+1.5);cam.position.z=z+dz/l*(r+1.5);}}
     cam.position.y=Math.max(cam.position.y,FLOOR+3);if(S.end){A.copy(S.base.p);A.y=FLOOR+26;}else A.set(P.x+cx*34,P.y+Math.sin(p)*34+1.4,P.z+cz*34);

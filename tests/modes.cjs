@@ -2,6 +2,7 @@
 // Watches for: errors, numbers that are not numbers, words like "undefined" on the screen, and things left over after the end.
 const {open}=require('./shot.cjs');(async()=>{const [k,n]=process.argv.slice(2).map(Number);const p=await open({viewport:{width:480,height:270}});await p.addStyleTag({content:'#load{display:none!important}'});await p.mouse.click(3,3);
 await p.evaluate(()=>{const w=window.setTimeout;window.setTimeout=(f,t,...a)=>w(f,Math.min(t||0,30),...a);});
+if(process.env.L)await p.evaluate(l=>__sg.options.set('lang',l),process.env.L);
 const list=await p.evaluate(()=>{const l=[...__sg.MISSIONS.map((m,i)=>'m'+i),'war:0','war:1'],M=Object.keys(__sg.MAPS);return [...l,...M.map(m=>'race:'+m),...M.map(m=>'endless:'+m)];});const ships=await p.evaluate(()=>Object.keys(__sg.SHIPS));let bad=0,cnt=0;const t0=Date.now();
 for(let i=k;i<list.length;i+=n){const a=list[i],ship=ships[i%9];const r=await p.evaluate(async([a,ship])=>{const g=__sg,s=g.state,out=[],R=Math.random;g.setShip(ship);
  const c=a[0]==='w'?{mode:'siege',m:g.BATTLES[+a[4]]}:a[0]==='m'?{mode:'mission',m:g.MISSIONS[+a.slice(1)]}:{mode:a.split(':')[0],map:a.split(':')[1]};await g.go(c);
@@ -19,4 +20,4 @@ for(let i=k;i<list.length;i+=n){const a=list[i],ship=ships[i%9];const r=await p.
  const ag=document.getElementById('again');if(getComputedStyle(ag).display!=='none'){ag.click();const q=[s.brake,s.sprint,s.run.phase,s.score,s.dist,s.respawn,s.mode,s.hp===s.maxHp,s.pw&&Object.keys(s.pw).length].join();if(q!=='false,false,,0,0,0,play,true,0')out.push('again: '+q);for(let i=0;i<60;i++)g.step(1/30);check('again');document.getElementById('pause').click();document.getElementById('quit').click();}else document.getElementById('back').click();
  for(let i=0;i<10;i++)g.step(1/30);if(s.mode!=='menu')out.push('menu? '+s.mode);if(!g.shipRoot.visible)out.push('ship hidden in the menu');
  return{f,end,ph:[...phases].join('>'),tt,out};},[a,ship]).catch(e=>({out:['CRASH '+e.message.slice(0,400)]}));cnt++;if(r.out.length)bad++;console.log(r.out.length?'FAIL':'ok  ',a,ship,r.f,r.end,r.ph,'|',r.tt,r.out.join(' ; '));}
-console.log('part',k,cnt,'bad',bad,(Date.now()-t0)/1000|0,'s');await p.done();})();
+console.log('missing',JSON.stringify(await p.evaluate(()=>[...__sg.LANG.missing])));console.log('part',k,cnt,'bad',bad,(Date.now()-t0)/1000|0,'s');await p.done();})();

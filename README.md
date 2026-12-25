@@ -22,7 +22,7 @@ Plain JS modules, Three.js 0.165 from a CDN, no build step for development. Serv
 - js/landing.js: the descent through the clouds and the landing. js/sites.js: ground, pad and buildings of each planet (LOOK, getSite)
 - js/decor.js: scenery outside the flight lane (moons, stations, wrecks). js/icons.js: every sign used on buttons
 - js/ships.js: the first four ship models, and grow(): parts that get bigger with upgrades, painted liveries, exhaust
-- js/fleet.js: Voyager, Sentinel, Helios, Crab, Xeno. js/paint.js: the seven paints and which part takes which colour
+- js/ships.js puts the ships together from models made in Blender (js/models.js, js/models/, assets/models/; sources in tools/blender/). js/paint.js: the seven paints and which part takes which colour
 - js/sky.js: the sky in layers: deep space (cube, worked out per map), stars and small galaxies, the painted picture straight ahead only, wisps. FEAT holds each map's main body, size and colours; fly() brings the main body up to 1.3x closer during a flight
 - js/fx.js: fire, smoke, shock rings, debris, rocket model. js/enemies.js: pirates, their bolts and rockets, shield bubble
 - js/skills.js: each ship's own ability (SKILLS), rocket (ROCKETS) and numbers from start to limit (RANGE)
@@ -30,7 +30,10 @@ Plain JS modules, Three.js 0.165 from a CDN, no build step for development. Serv
 - js/daily.js: seven-day gifts (GIFTS) and the Gravity Shot mini-game. js/codex.js: texts behind the ? button
 - js/pickups.js: power-ups (POWER table), crystals, boost gates
 - maps/*.json: per-map settings. assets/: ship art and skies
-Quality settings change sharpness only. The game rules are the same on phone and PC.
+The Quality setting changes the picture only. The game rules are the same on phone and PC.
+- js/options.js: every setting, one line each, and the screen that shows them; applyOption in js/main.js says what each one does.
+- js/words.js: all texts in English, Kazakh and Russian; js/lang.js puts them on the page. `npm run words` lists texts without a translation.
+- js/rewards.js: the inbox and the glowing reward picture.
 Controls: WASD or arrows fly, F or click fires, Space boost, Q missile, E ship ability, hold Shift to sprint, R warp, X brake (any movement, sprint, boost or warp starts the ship again), C drops a mine in a race, Esc pause. Phone: left thumb stick, right thumb buttons.
 
 Loading: go() in js/main.js prepares everything behind the loading screen and tune() times the device to choose the sharpness; watchFps() corrects it in flight. Far asteroids are drawn in batches (buildBatches).

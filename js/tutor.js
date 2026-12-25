@@ -1,5 +1,6 @@
 // The first flight: a quiet stretch of space, one task at a time, and the button that is meant shines.
 // Each step: what to do on a phone and with a keyboard, which button it is about, how the scene is set, and when it is done.
+import {tr} from './lang.js';
 export const STEPS=[
   {id:'steer',phone:'Put your thumb on the empty side of the screen and move it to fly. Collect 6 blue crystals',pc:'Fly with <kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd>. Collect 6 blue crystals',note:'Crystals refill the shield',n:6,count:g=>g.state.gems},
   {id:'fire',btn:'bFire',phone:'Hold the fire button and break 3 asteroids. The guns help you aim',pc:'Hold <kbd>F</kbd> or the mouse button and break 3 asteroids. The guns help you aim',n:3,count:g=>g.state.run.n},
@@ -10,10 +11,10 @@ export const STEPS=[
   {id:'rocket',btn:'bMissile',phone:'A big rock ahead. Tap the rocket: it finds the target by itself',pc:'A big rock ahead. Press <kbd>Q</kbd>: the rocket finds the target by itself',n:1,count:g=>g.state.run.rockets||0},
   {id:'skill',btn:'bSpike',phone:'Every ship has its own ability. Tap it',pc:'Every ship has its own ability. Press <kbd>E</kbd>',n:1,count:g=>g.state.spikeT>0?1:0},
   {id:'warp',btn:'bWarp',phone:'The last one: a warp jump, far ahead in a moment',pc:'The last one: press <kbd>R</kbd> for a warp jump, far ahead in a moment',n:1,count:g=>g.state.warpT>0?1:0}];
-export function makeTutor({box,$,coarse,state,picks,spawnRock,rocks,sprinting,say,done}){
+export function makeTutor({box,$,coarse,state,picks,spawnRock,rocks,sprinting,say,done,keyOf=k=>k}){
   const g={state,sprinting};let i=-1,t=0,rest=0,tick=0;
   const light=()=>{for(const b of document.querySelectorAll('.ab.hint'))b.classList.remove('hint');const s=STEPS[i];if(s&&s.btn)$(s.btn).classList.add('hint');};
-  const show=()=>{const s=STEPS[i];box.innerHTML=s?`<b>${i+1} / ${STEPS.length}</b><p>${coarse?s.phone:s.pc}</p>${s.note?`<small>${s.note}</small>`:''}<u><i></i></u>`:'';box.classList.toggle('hide',!s);light();};
+  const show=()=>{const s=STEPS[i];box.innerHTML=s?`<b>${i+1} / ${STEPS.length}</b><p>${coarse?s.phone:tr(s.pc).replace(/<kbd>(.+?)<\/kbd>/g,(m,k)=>`<kbd>${keyOf(k)}</kbd>`)}</p>${s.note?`<small>${s.note}</small>`:''}<u><i></i></u>`:'';box.classList.toggle('hide',!s);light();};
   const next=()=>{i++;t=tick=0;if(!STEPS[i]){show();return done();}const id=STEPS[i].id;if(id==='rocket')state.missiles=Math.max(2,state.missiles);if(id==='skill')state.spike=1;if(id==='warp')state.warp=1;if(id==='boost')state.boost=1;state.run.n=0;state.run.rockets=0;show();};
   return{get step(){return STEPS[i]&&STEPS[i].id;},
     begin(){i=-1;rest=.8;state.gems=0;},

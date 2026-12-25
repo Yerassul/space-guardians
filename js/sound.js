@@ -12,12 +12,13 @@ const VOL={engine:1.5,sprint:1.2,boost:.75,brake:.8,go:.45,warp:.8,warp_out:.6,s
   hangar:.8,amb_ice:1.2,amb_desert:1.2,amb_ocean:1.2,amb_lava:1.2,amb_jungle:.9,amb_city:1.1,amb_crystal:1};
 // shortest time between two of the same, in seconds
 const GAP={turret:.07,base_hit:.12,crack:.07,rock:.05,ice:.05,crystal:.06,shot_light:.05,enemy_shot:.09,boom:.06,bigboom:.12,near:.25,shield:.12,hull:.12,lock:9,shield_up:7,missile:.5,denied:.25,pass:.4,overtake:1.5,fw_up:.15,tab:.05,sprint:.4};
+const UI=new Set(['click','back','tab','ship','upgrade','buy','gift','denied','slide','load']);
 export function makeSound({on,amb,music}){
-  let ac=null,out,sfx,bed,mus,cur=null,want='',voices=0;const buf={},packs={},lastAt={},lastTake={},loops={},tagged={};
-  const S={on,amb,music,keep:[],get playing(){return cur&&cur.n;},ac:()=>ac,has:n=>!!buf[n],count:()=>voices,loops,
+  let ac=null,out,sfx,ui,bed,mus,cur=null,want='',voices=0;const buf={},packs={},lastAt={},lastTake={},loops={},tagged={};
+  const S={on,amb,music,vol:{main:1,fx:1,mus:1,amb:1,ui:1},keep:[],get playing(){return cur&&cur.n;},ac:()=>ac,has:n=>!!buf[n],count:()=>voices,loops,
     init(){if(!ac){try{ac=new(window.AudioContext||window.webkitAudioContext)();}catch(e){return;}
         const c=ac.createDynamicsCompressor();c.threshold.value=-14;c.ratio.value=5;c.attack.value=.004;c.release.value=.18; // many explosions at once stay in bounds
-        out=ac.createGain();out.gain.value=S.on?1:0;sfx=ac.createGain();bed=ac.createGain();bed.gain.value=S.amb?1:0;sfx.connect(out);bed.connect(out);mus=ac.createGain();mus.gain.value=S.music?1:0;mus.connect(out);out.connect(c).connect(ac.destination);S.load('ui');}
+        out=ac.createGain();sfx=ac.createGain();ui=ac.createGain();bed=ac.createGain();mus=ac.createGain();sfx.connect(out);ui.connect(out);bed.connect(out);levels(0);mus.connect(out);out.connect(c).connect(ac.destination);S.load('ui');}
       if(ac.state!=='running')try{const p=ac.resume();p&&p.catch(()=>{});}catch(e){}},
     // unpack a group ('ui', 'fly', 'land', 'base'); only = names wanted now
     async load(g,only){if(!ac)return;try{const d=packs[g]||(packs[g]=(await import(`./sfx_${g}.js`)).default);
@@ -31,7 +32,7 @@ export function makeSound({on,amb,music}){
       const s=ac.createBufferSource(),g=ac.createGain();s.buffer=b.t[i];s.playbackRate.value=(o.rate||1)*(o.exact?1:.95+Math.random()*.1);g.gain.value=v*(o.exact?1:.88+Math.random()*.12);let e=s.connect(g);
       if(far>60){const f=ac.createBiquadFilter();f.type='lowpass';f.frequency.value=Math.max(900,9000-far*28);e=e.connect(f);} // distance takes the brightness away
       if(pan&&ac.createStereoPanner){const q=ac.createStereoPanner();q.pan.value=pan;e=e.connect(q);}
-      e.connect(sfx);voices++;s.onended=()=>{voices--;e.disconnect();};s.start(t);if(o.dur){g.gain.setValueAtTime(v,t+o.dur-.6);g.gain.linearRampToValueAtTime(0,t+o.dur);s.stop(t+o.dur);}if(o.tag)tagged[o.tag]=s;},
+      e.connect(UI.has(n)?ui:sfx);voices++;s.onended=()=>{voices--;e.disconnect();};s.start(t);if(o.dur){g.gain.setValueAtTime(v,t+o.dur-.6);g.gain.linearRampToValueAtTime(0,t+o.dur);s.stop(t+o.dur);}if(o.tag)tagged[o.tag]=s;},
     tap(node){out.connect(node);}, // for the tests
     stop(tag){try{tagged[tag]&&tagged[tag].stop();}catch(e){}},takes:n=>buf[n]?buf[n].t.length:0,
     loop(n,level,rate=1,fade=.18){let L=loops[n];if(!L){if(!(level>0)||!buf[n]||!ac)return;const b=buf[n],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b.t[0];s.loop=true;s.loopStart=.1;s.loopEnd=.1+b.l;g.gain.value=0;s.connect(g).connect(bed);s.start(0,.1+Math.random()*b.l*.8);L=loops[n]={s,g,v:-1,r:1,off:0};}
@@ -43,10 +44,13 @@ export function makeSound({on,amb,music}){
       if(!buf[k]){if(want!==k){want=k;S.load('m'+n);}return;}want='';const t=ac.currentTime;S.hush(1.1);
       const b=buf[k],s=ac.createBufferSource(),g=ac.createGain();s.buffer=b.t[0];s.loop=true;s.loopStart=.1;s.loopEnd=.1+b.l;g.gain.setValueAtTime(0,t);g.gain.setTargetAtTime(level*VOL[k],t+.3,.7);s.connect(g).connect(mus);s.start(t,.1);cur={n:k,s,g,v:level};},
     hush(len=.8){if(!cur)return;const c=cur,t=ac.currentTime;cur=null;c.g.gain.setTargetAtTime(0,t,len/3);c.s.stop(t+len*1.6);c.s.onended=()=>{c.g.disconnect();if(c.n!=='m_menu'&&!S.keep.includes(c.n)&&!(cur&&cur.n===c.n))delete buf[c.n];};},
-    setMusic(v){S.music=v;if(ac){mus.gain.setTargetAtTime(v?1:0,ac.currentTime,.1);if(!v)S.hush(.4);}},
+    setMusic(v){S.music=v;if(ac){levels(.1);if(!v)S.hush(.4);}},
     // every loop that is not in the list falls silent
     beds(want){for(const n in loops)if(!want[n])S.loop(n,0);for(const n in want)S.loop(n,want[n][0],want[n][1]);},
-    set(on,amb){S.on=on;S.amb=amb;if(ac){out.gain.setTargetAtTime(on?1:0,ac.currentTime,.03);bed.gain.setTargetAtTime(amb?1:0,ac.currentTime,.08);}}};
+    set(on,amb){S.on=on;S.amb=amb;levels(.04);},
+    // the sliders of the settings; the ear hears loudness as a curve, so half the slider is a quarter of the power
+    mix(v){Object.assign(S.vol,v);levels(.04);}};
+  function levels(t){if(!ac)return;const v=S.vol;for(const [g,x] of [[out,S.on?v.main:0],[sfx,v.fx],[ui,v.ui],[bed,S.amb?v.amb:0],[mus,S.music?v.mus:0]])t?g.gain.setTargetAtTime(x**1.7,ac.currentTime,t):g.gain.value=x**1.7;}
   // a hidden page is silent; phones also stop the sound after a call, so any touch starts it again
   document.addEventListener('visibilitychange',()=>{if(!ac)return;try{const p=document.hidden?ac.suspend():ac.resume();p&&p.catch(()=>{});}catch(e){}});
   for(const e of['pointerdown','touchend','keydown'])addEventListener(e,()=>{S.init();},{passive:true,capture:true});

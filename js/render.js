@@ -24,7 +24,8 @@ export class Pipe{
       #include <colorspace_fragment>
       }`,{t:t(),b:t(),k:{value:.3}});
     this.quad=new THREE.Mesh(new THREE.PlaneGeometry(2,2),this.mOut);this.quad.frustumCulled=false;this.qs=new THREE.Scene();this.qs.add(this.quad);this.qc=new THREE.OrthographicCamera(-1,1,1,-1,0,1);
-    scene.background=this.sky.texture;}
+    scene.background=this.sky.texture;this.bloom(1);}
+  bloom(v){this.glow=v>0;this.mOut.uniforms.k.value=.3*v;}
   setSize(w,h,{aa,sky}){
     w=Math.max(8,Math.round(w));h=Math.max(8,Math.round(h));this.sky.setSize(Math.ceil(w*sky),Math.ceil(h*sky));
     if(this.main.samples!==aa){this.main.samples=aa;this.main.dispose();}this.main.setSize(w,h);
@@ -34,6 +35,7 @@ export class Pipe{
   render(){const r=this.renderer,c=this.covered;this.scene.background=c?null:this.sky.texture;
     if(!c){r.setRenderTarget(this.sky);r.render(this.skyScene,this.camera);}
     r.setRenderTarget(this.main);r.render(this.scene,this.camera);
+    if(!this.glow){this.pass(this.mOut,null,this.main,this.main);return;}
     this.pass(this.mBright,this.down[0],this.main);for(let i=1;i<5;i++)this.pass(this.mDown,this.down[i],this.down[i-1]);
     let s=this.down[4];for(let i=3;i>=0;i--){this.pass(this.mUp,this.up[i],s,this.down[i]);s=this.up[i];}
     this.pass(this.mOut,null,this.main,s);}

@@ -3,10 +3,12 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node tools/build.mjs"
+    "build": "node tools/build.mjs",
+    "words": "node tools/words.mjs"
   },
   "devDependencies": {
     "@fontsource/chakra-petch": "^5.0.0",
+    "@fontsource/exo-2": "^5.0.0",
     "@fontsource/space-grotesk": "^5.0.0",
     "esbuild": "^0.24.0",
     "peerjs": "^1.5.5",

@@ -47,6 +47,8 @@ const I={
   gem:`<path d="M13 7h22l9 12-20 24L4 19z" fill="#9fe6ff"/><path d="M4 19h40L24 43z" fill="#4fb4ee"/><path d="M13 7l5 12h12l5-12M18 19l6 24 6-24" fill="none" stroke="#fff" stroke-width="2.200" stroke-linejoin="round"/>`,
   part:`<path d="M20 3h8l1.500 6 5 2.100 5.300-3.200 5.600 5.600-3.200 5.300 2.100 5L45 25" fill="none"/><path fill="#c9d6e8" fill-rule="evenodd" d="M20 3h8l1.300 6.200 4.600 1.900 5.300-3.400 5.600 5.600-3.400 5.300 1.900 4.600L45 20v8l-1.700.400-1.900 4.600 3.400 5.300-5.600 5.600-5.300-3.400-4.600 1.900L28 45h-8l-1.300-6.200-4.600-1.900-5.300 3.400-5.600-5.600 3.400-5.300-1.900-4.600L3 28v-8l1.700-.400 1.900-4.600-3.400-5.300 5.600-5.600 5.300 3.400 4.600-1.900zM24 16a8 8 0 1 0 0 16 8 8 0 0 0 0-16z"/>`,
   ask:`${line('M15 17c0-6 4-10 9-10s10 4 10 9c0 7-10 7-10 15',5)}<circle cx="24" cy="41" r="3.400" fill="currentColor"/>`,
+  mail:`<path d="M5 11h38v27H5z" fill="currentColor" opacity=".3"/>${line('M5 11h38v27H5zM5 12l19 15 19-15',3.4)}`,
+  shot:`<circle cx="24" cy="24" r="8" fill="#000" stroke="currentColor" stroke-width="3"/><ellipse cx="24" cy="24" rx="20" ry="7" transform="rotate(-24 24 24)" fill="none" stroke="currentColor" stroke-width="3"/><circle cx="41" cy="11" r="3.4" fill="#ffd257"/>`,
   gift:`<path d="M5 15h38v9H5zM8 27h14v17H8zM26 27h14v17H26z" fill="currentColor"/>${line('M24 14c-4-9-14-10-13-3 .500 3 7 3 13 3zM24 14c4-9 14-10 13-3-.500 3-7 3-13 3z',3.4)}`,
   ok:line('M8 25l11 11L40 12',6),
   paint:`<path d="M6 8h30v12H6z" fill="currentColor"/>${line('M36 14h7v12H24v7',4)}<rect x="20" y="32" width="8" height="13" rx="2" fill="currentColor"/>`,
