@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import {cloneShip} from './ships.js';
 import {shieldMesh} from './enemies.js';
 import {LENGTH,LANE,bend} from './track.js';
-export const PRIZE=[500,320,200,120,70,40];
+export {PRIZE} from './economy.js';
 const CREW=[['Vega','interceptor','#ff7a4d',1.07],['Orion','scout','#5fd0ff',1.04],['Lyra','breaker','#ffd257',1],['Draco','hauler','#8fe38a',.97],['Nova','scout','#d59bff',.94]];
 const rand=(a,b)=>a+Math.random()*(b-a),clamp=THREE.MathUtils.clamp;
 function tag(name,col){const c=document.createElement('canvas');c.width=256;c.height=96;const g=c.getContext('2d');g.font='700 40px "Chakra Petch",sans-serif';g.textAlign='center';g.fillStyle=col;g.shadowColor='#000';g.shadowBlur=8;g.fillText(name,128,44);g.beginPath();g.moveTo(112,60);g.lineTo(144,60);g.lineTo(128,84);g.fill();

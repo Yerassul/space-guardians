@@ -9,6 +9,8 @@
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["Lobby", "Room"]}],
   "ratelimits": [{"name": "CALLS", "namespace_id": "1001", "simple": {"limit": 60, "period": 60}}],
   "triggers": {"crons": ["17 * * * *"]},
-  "vars": {"PLAY_PACKAGE": ""},
+  // GOOGLE_CLIENT_ID and MAIL_FROM are not secret. The secrets MAIL_KEY, GOOGLE_SA and REVIEW_LOGIN are kept only in the dashboard of Cloudflare
+  "keep_vars": true,
+  "vars": {"ORIGINS": "https://yerassul.github.io/space-guardians/"},
   "observability": {"enabled": true}
 }

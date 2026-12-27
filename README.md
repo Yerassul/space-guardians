@@ -1,12 +1,12 @@
 # Space Guardians
-Play: https://yerassul.github.io/space-guardians/ (phone or computer; can be installed, then works offline)
+Play: https://yerassul.github.io/space-guardians/ (phone or computer; can be installed). Until js/server.js names a server this is a trial version that keeps everything on the device; with a server the game needs an account and the internet.
+Everything is open for now: OPEN in js/catalog.js switches paid ships and maps on.
 
 Plain JS modules, Three.js 0.165 from a CDN, no build step for development. Serve the folder over http and open index.html.
 
-## Play without the internet
-- Computer: open `offline/Space Guardians.html` with a double click. Everything is inside this one file.
-- iPhone and Android: `docs/` is a web app. Put it on any https host (GitHub Pages: Settings, Pages, branch main, folder /docs). Open the link once, then iPhone: Safari, Share, Add to Home Screen; Android: Chrome, menu, Install app. From then on it starts without a network.
-- After a change to the game: `npm install && npm run build` makes both again (tools/build.mjs).
+## On a phone
+- iPhone and Android: `docs/` is a web app. Put it on any https host (GitHub Pages: Settings, Pages, branch main, folder /docs). Open the link once, then iPhone: Safari, Share, Add to Home Screen; Android: Chrome, menu, Install app. The files stay on the device, so it starts quickly.
+- After a change to the game: `npm install && npm run build` makes it again (tools/build.mjs).
 
 ## Files
 - js/sound.js: all sounds: play() for one shot, loop() for engine, wind and the like; volumes (VOL) and shortest repeats (GAP). The samples were made with ElevenLabs and are packed in js/sfx_*.js by tools/master.py; names are in assets/sfx/manifest.json. Music: js/sfx_m*.js, looped by tools/music.py, played by theme(). Settings, Sound check plays each one

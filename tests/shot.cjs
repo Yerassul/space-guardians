@@ -6,6 +6,7 @@ exports.open=async(o={})=>{const srv=http.createServer((q,r)=>{const f=path.join
  await p.route('**/cdn.jsdelivr.net/**',r=>{const u=r.request().url().replace(/.*three@0.165.0\//,'');r.fulfill({path:'/home/user/t/package/'+u,contentType:'text/javascript',headers:{'access-control-allow-origin':'*'}});});await p.route('**/fonts.g*/**',r=>r.abort());
  await p.addInitScript(()=>{const q=window.requestAnimationFrame.bind(window);window.__raf=q;let n=0;window.requestAnimationFrame=f=>(f.name==='tick'&&n++>0)?0:q(f);localStorage.setItem('sg-quality','"high"');localStorage.setItem('sg-tune','false');if(!window.name)localStorage.setItem('sg-tut','false');});
  await p.goto('http://localhost:'+srv.address().port);await p.waitForFunction(()=>window.__sg&&!document.getElementById('loading'),null,{timeout:60000});
+ if(!o.door)await p.evaluate(()=>{const b=document.querySelector('[data-door=trial]');b&&b.click();});
  if(!o.hold)await p.evaluate(()=>{const g=__sg.go;__sg.go=async c=>{await g(c);__sg.state.hold=0;};});
  p.run=(n,dt=1/60)=>p.evaluate(([n,dt])=>{for(let i=0;i<n;i++)__sg.step(dt);__sg.composer.render();},[n,dt]);
  p.done=async()=>{await b.close();srv.close();};return p;};

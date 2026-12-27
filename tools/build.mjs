@@ -1,15 +1,12 @@
-// Makes the two versions that need nothing from the internet:
-//   offline/Space Guardians.html   one file for a computer: open it with a double click
-//   docs/                          a web app for phones: once opened, it installs on the home screen and plays offline
+// Makes docs/: the game as a web app that installs on the home screen. The service worker keeps the files so that it starts quickly;
+// once js/server.js names a server, playing itself needs the internet.
 // Run: npm install && npm run build
 import * as esbuild from 'esbuild';
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
 const root=path.resolve(import.meta.dirname,'..'),at=(...p)=>path.join(root,...p),read=p=>fs.readFileSync(at(p),'utf8');
-const MIME={jpg:'image/jpeg',png:'image/png',woff2:'font/woff2'},data=f=>`data:${MIME[f.split('.').pop()]};base64,${fs.readFileSync(f).toString('base64')}`;
 const walk=(d,b='')=>fs.readdirSync(d,{withFileTypes:true}).flatMap(e=>e.isDirectory()?walk(path.join(d,e.name),b+e.name+'/'):[b+e.name]);
-const must=(s,a,b)=>{if(!s.includes(a))throw new Error('build: not found: '+a);return s.replaceAll(a,b);};
 
 const FONTS=[['Chakra Petch','chakra-petch',[500,600,700]],['Space Grotesk','space-grotesk',[400,500,700]],['Exo 2','exo-2',[400,600,700],{cyrillic:'U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116','cyrillic-ext':'U+0460-052F,U+20B4,U+2DE0-2DFF,U+A640-A69F'}]]; // Exo 2 writes Russian and Kazakh, which the other two cannot
 const FILES=FONTS.flatMap(([n,id,ws,sub={latin:''}])=>Object.entries(sub).flatMap(([s,range])=>ws.map(w=>({n,id,w,range,name:`${id}-${s}-${w}`}))));
@@ -19,22 +16,6 @@ const page=(head,body)=>{let h=read('index.html');
   h=h.replace(/<link rel="preconnect"[^>]*>\n?/,'').replace(/<link href="https:\/\/fonts[^>]*>\n?/,'').replace(/<meta name="claude:[^>]*>\n?/,'');
   h=h.replace(/<link rel="stylesheet" href="css\/style\.css">/,()=>head);h=h.replace(/<script type="importmap">[\s\S]*<\/script>/,()=>body);if(/https?:\/\/(?!www\.w3)/.test(h.slice(0,3000)))throw new Error('build: a link to the internet is left in the page');return h;};
 const base={bundle:true,format:'esm',minify:true,target:['es2020','safari15'],legalComments:'none',nodePaths:[at('node_modules')],entryPoints:[at('js/main.js')],logLevel:'warning'};
-
-// ---- one file ----
-{const pics={};for(const f of walk(at('assets')))if(/\.(jpg|png)$/.test(f))pics['assets/'+f]=data(at('assets',f));
-  const maps={};for(const id of JSON.parse(read('maps/index.json')).maps){const m=JSON.parse(read(`maps/${id}.json`));m.sky=pics[m.sky];maps[id]=m;}
-  const inline={name:'inline',setup(b){b.onLoad({filter:/[\\/]js[\\/][a-z]+\.js$/},a=>{if(a.path.includes('node_modules'))return;let s=fs.readFileSync(a.path,'utf8');
-    if(a.path.endsWith('main.js')){
-      s=s.replace(/^async function loadMaps\(\).*$/m,()=>`async function loadMaps(){Object.assign(MAPS,window.SG_FILES.maps);}`);
-      s=s.replace(/\$\{new URL\((`assets[^`]*`),document\.baseURI\)\.href\}/g,(_,p)=>`\${window.SG_FILES.pics[${p}]}`);
-      s=s.replace(/url\((assets\/[^)]*?)\)/g,(_,p)=>`url(\${window.SG_FILES.pics[\`${p}\`]})`);}
-    s=s.replace(/'(assets\/[\w/]+\.jpg)'/g,(_,p)=>`window.SG_FILES.pics['${p}']`);return{contents:s,loader:'js'};});}};
-  const r=await esbuild.build({...base,write:false,plugins:[inline]}),js=r.outputFiles[0].text;
-  if(/["'`(]assets\//.test(js.replace(/pics\[[^\]]*\]/g,'')))throw new Error('build: a picture is not packed');
-  const css=read('css/style.css').replace(/url\(\.\.\/(assets\/[^)]+)\)/g,(_,p)=>`url(${pics[p]})`);
-  const safe=s=>s.replace(/<\/script/gi,'<\\/script').replace(/<!--/g,'<\\!--');
-  const html=page(`<style>${fontCss(f=>data(fontFile(f)))}\n${css}</style>`,`<script>window.SG_FILES=${safe(JSON.stringify({pics,maps}))}</script>\n<script type="module">${safe(js)}</script>`);
-  fs.mkdirSync(at('offline'),{recursive:true});fs.writeFileSync(at('offline/Space Guardians.html'),html);console.log('offline/Space Guardians.html',(html.length/1048576).toFixed(1),'MB');}
 
 // ---- web app ----
 {const out=at('docs');fs.rmSync(out,{recursive:true,force:true});fs.mkdirSync(path.join(out,'fonts'),{recursive:true});

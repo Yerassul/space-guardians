@@ -9,7 +9,7 @@ import {tr,setLang,guess,LANG} from './lang.js';
 import {MISSIONS,BATTLES,DIFF,CARGO,PLANETS,GOAL,STAR2,STAR3,stars} from './missions.js';
 import {stone,hullSkin,surfTextures,SURF} from './surface.js';
 import {makePlanet} from './planet.js';
-import {makeRace,PRIZE} from './race.js';
+import {makeRace} from './race.js';
 import {makeTrack,bend,LENGTH,LANE} from './track.js';
 import {makeBoss,BOSSES} from './boss.js';
 import {makeTutor} from './tutor.js';
@@ -17,8 +17,10 @@ import {makeNet,cleanName,cleanCode,COLORS} from './net.js';
 import {makeCloud} from './cloud.js';
 import {heal} from './check.js';
 import {PRIVACY} from './server.js';
-import {GOODS,MARKS,RACE_LEVEL,gift,league,badName,seasonEnd} from './catalog.js';
-import {shopView,calView,accountView,badge as leagueBadge,ladder,hms} from './shop.js';
+import {OPEN,GOODS,TASK_TEXT,RACE_LEVEL,RACE_PAY,RACE_GIFT,gift,league,badName,seasonEnd,costOf,offers as dealsOf} from './catalog.js';
+import {has as ownsIt,mayFly,level as passLevel} from './economy.js';
+import {shopView,passView,calView,accountView,badge as leagueBadge,ladder,hms,shipIcon} from './shop.js';
+import {doorView} from './door.js';
 import {icon,fillIcons} from './icons.js';
 import {makeDecor} from './decor.js';
 import {makeLanding,FLOOR,CLEAR,TOP,LOOK} from './landing.js';
@@ -169,7 +171,7 @@ const ghost=k=>{let m=k.ghost[k.mat];if(!m){m=k.ghost[k.mat]=stone(mats[k.mat].c
 // ================= WORLD OBJECTS =================
 for(const k in mats){const m=stone(mats[k].clone(),SKIN[k]);m.transparent=true;const o=new THREE.Mesh(rockGeos[0],m);o.visible=false;scene.add(o);} // only so that the see-through look is prepared in advance
 buildBatches();
-let upg=store.get('upg',{});
+let upg={};
 let ship=null, shipType=store.get('ship','scout'), mapKey=store.get('map','abyss');
 const shipRoot=new THREE.Group();scene.add(shipRoot);
 const flames=[];let mounted='';
@@ -296,14 +298,15 @@ const UPG=[ // id, name, which number it changes, how to write it
  ['hull','Hull','hull'],['shield','Shield','shield'],['rack','Rocket rack','rockets'],
  ['cargo','Cargo bay','cargo'],['seats','Cabin','seats'],['core','Warp core',null]];
 const UPG_COST=[200,450,900,1600,2800];
-let credits=store.get('credits',0),gems=store.get('gems',20),parts=store.get('parts',0),usePart=false,owned=store.get('owned',[]);
+// what the player owns, as the record of js/economy.js says (see mirror())
+let credits=0,gems=0,parts=0,usePart=false;
 let equal=false; // a rated race: every ship has the same level of parts
 const lvl=(t,id)=>equal?RACE_LEVEL:(upg[t]&&upg[t][id])||0;
 // level 0 is the start, level 5 the limit of that ship
 const KEYS={speed:'engine',turn:'turn',hull:'hull',shield:'shield',power:'cannon',rockets:'rack',cargo:'cargo',seats:'seats'};
 const at=(t,key,L)=>{const [a,b]=RANGE[t][key],v=a+(b-a)*L/5;return key==='speed'||key==='turn'||key==='power'?v:Math.round(v);};
 function stats(t){const d=SHIPS[t],v=key=>at(t,key,lvl(t,KEYS[key])),k=1-.08*lvl(t,'core');return{...d,cargo:v('cargo'),seats:v('seats'),hp:v('hull'),shield:v('shield'),speed:v('speed'),handle:v('turn'),power:v('power'),dmg:v('power')/d.fireRate,heatMul:1-.1*lvl(t,'cannon'),missiles:v('rockets'),spikeCd:SKILLS[t].cd*k,spikeDur:SKILLS[t].dur,warpTime:d.warpTime*k};}
-function buy(id){const L=lvl(shipType,id);if(L>=5)return;const c=UPG_COST[L];if(usePart&&parts>0){parts--;store.set('parts',parts);if(!parts)usePart=false;}else{if(credits<c)return;credits-=c;}upg[shipType]=upg[shipType]||{};upg[shipType][id]=L+1;store.set('credits',credits);store.set('upg',upg);snd.play('upgrade');}
+async function buy(id){const t=shipType,use=usePart&&parts>0;if(await did('up',{ship:t,part:id,use})){snd.play('upgrade');if(!parts)usePart=false;if(shipType===t&&state.mode==='menu'){mountShip(t);flashAt(shipRoot.position,5,0x9fe0ff);}}renderMenus();}
 let def=stats(shipType);
 let best=store.get('best',{}),diff=opt.diff;
 const bestKey=()=>shipType+'/'+(state.mode!=='menu'&&state.run.map||mapKey);
@@ -514,7 +517,7 @@ function collide(k,dx,dy){
 }
 
 // ================= FLOW =================
-const SCREENS=['home','hello','online','battles','galaxy','btnEd','missions','sectors','rsel','shopS','revive','garage','daily','inbox','shot','codex','settings','sounds','brief','paused','over'];
+const SCREENS=['home','passS','hello','online','battles','galaxy','btnEd','missions','sectors','rsel','shopS','revive','garage','daily','inbox','shot','codex','settings','sounds','brief','paused','over'];
 let screenId='home';
 function setScreen(id){if(screenId==='shot'&&id!=='shot')shot.close();screenId=id;if(state.mode==='menu'&&id!=='codex'&&id!=='garage'&&mounted!==shipType+(paintOf[shipType]||'classic'))mountShip(shipType);for(const s of SCREENS)$(s).classList.toggle('hide',s!==id);$('hud').classList.toggle('hide',id!==null&&id!=='btnEd');$('hud').classList.toggle('edit',id==='btnEd');$('turn').style.display=ROT&&id==='home'?'block':'none';restStick();}
 async function enterMap(){const m=MAPS[mapKey];const t=await loadSky(mapKey);if(t)sky.setMap(mapKey,m,t);
@@ -540,10 +543,15 @@ const TIPS=['Crystals refill your shield','Hold Shift, or tap the sprint button,
 const WAR_TIPS={defend:['Turrets are built on the free place nearest to your ship','Shoot the bombers first: one bomb hurts the citadel more than ten bullets','Fly through the green light to mend the ship and get rockets','Turrets are mended by themselves after each wave'],attack:['The red light from a generator shows where the shield gets its power','Come in low and fast: turrets turn slowly','Fly through the green light to mend the ship and get rockets','A rocket hurts everything near the blast']};
 const bar=v=>$('ldBar').style.transform=`scaleX(${v})`;
 // Everything slow happens behind this screen: pictures are unpacked, effects prepared, and the device is timed to choose the sharpness before the flight, not during it
-async function go(c){if(busy)return;busy=true;const m=c.m,war=!!(m&&m.siege),key=m&&m.map||c.map||mapKey,mp=MAPS[key],k=SKILLS[shipType],r=ROCKETS[shipType],t0=performance.now();snd.init();snd.play('load');snd.keep=c.mode==='endless'?['m_flight','m_battle']:[];
+// Every flight but a race against people is announced first (js/economy.js, fly) and reported when it ends (land)
+let ticket=0;const announce=c=>c.online?Promise.resolve(0):cloud.fly({ship:shipType,diff,...(c.m?c.m.free?{kind:'cargo',to:c.m.to,load:c.m.load}:{kind:'mission',m:c.m.id}:{kind:c.mode,map:c.map||mapKey})});
+// the map a flight needs; deliveries of the star map may cross every one of them
+const needs=c=>c.online||c.m&&(c.m.free||c.m.siege)||c.mode==='train'?'':c.m?c.m.map:c.map||mapKey,shutMap=k=>k&&!hasItem('map:'+k);
+function grounded(e){if(e.message==='ship')offerShip(shipType);else if(e.message!=='net')pop2(cloud.why(e.message));}
+async function go(c){if(busy)return;if(gate())return;if(!canFly()&&c.mode!=='train')return offerShip(shipType);if(shutMap(needs(c)))return offerMap(needs(c));busy=true;const said=announce(c).then(id=>({id}),err=>({err}));let fault=null;const m=c.m,war=!!(m&&m.siege),key=m&&m.map||c.map||mapKey,mp=MAPS[key],k=SKILLS[shipType],r=ROCKETS[shipType],t0=performance.now();snd.init();snd.play('load');snd.keep=c.mode==='endless'?['m_flight','m_battle']:[];
   $('ldPic').style.backgroundImage=war?`url(assets/th/battle_${m.type}.jpg)`:`url(assets/th/sky_${key}.jpg)`;$('ldInfo').innerHTML=`<h2>${m?m.name:c.mode==='race'?'Race':c.mode==='train'?'Training flight':'Endless'}</h2><p>${war?PLANETS[m.to]:mp.name}${m&&m.from?` · ${PLANETS[m.from]} to ${PLANETS[m.to]}`:m?' · '+GOAL[m.type](m):''}</p>`;
   $('ldShip').innerHTML=`<div>${icon(k.id)}<b>${k.name}</b><span>${k.text}</span></div><div>${icon('missile')}<b>${r.name}</b><span>${r.text}</span></div>`;$('ldTip').textContent=!opt.tips?'':(war?WAR_TIPS[m.type]:TIPS)[(Math.random()*(war?WAR_TIPS[m.type]:TIPS).length)|0];bar(0);$('load').classList.add('on');await wait(380);
-  try{cfg=c;mapKey=key;store.set('map',mapKey);loading=true;
+  try{ticket=0;{const a=await said;if(a.err)throw a.err;ticket=a.id;}cfg=c;mapKey=key;store.set('map',mapKey);loading=true;
     await Promise.all([snd.load('fly'),snd.tune(NEXT_THEME[war?'siege':c.mode]||'flight'),c.mode==='endless'&&snd.tune('battle'),war&&snd.load('base'),m&&m.to&&snd.load('land',n=>!n.startsWith('amb_')||n===AMB[m.to]),enterMap(),m&&m.to&&planet.load(m.to),m&&m.to&&land.load()]);bar(.35);if(!war)$('ldPic').style.backgroundImage=`url(${mp.sky})`;await frame();
     for(const t of [skyTex[mapKey],m&&planet.tex[m.to]])if(t)renderer.initTexture(t);bar(.5);await frame();
     if(war){siege.prep();await frame();landEnv(m.to);}
@@ -551,7 +559,7 @@ async function go(c){if(busy)return;busy=true;const m=c.m,war=!!(m&&m.siege),key
     start(true);step(.001);composer.covered=war;renderer.setRenderTarget(composer.main);await ready(renderer.compileAsync(scene,camera));renderer.setRenderTarget(composer.sky);await ready(renderer.compileAsync(skyScene,camera));renderer.setRenderTarget(null);bar(.8);await frame();
     warmAll(!!(m&&m.to));await frame();works.warm();await tune();works.stop();bar(1);
     const left=1500-(performance.now()-t0);if(left>0)await wait(left);
-  }finally{busy=loading=false;last=0;$('load').classList.remove('on');}if(c.online&&cfg===c)net.loaded();}
+  }catch(e){if(!cloud.why.known(e.message))throw e;fault=e;}finally{busy=loading=false;last=0;$('load').classList.remove('on');}if(fault){if(state.mode!=='menu')toMenu();gate();return grounded(fault);}if(c.online&&cfg===c)net.loaded();}
 const ready=p=>Promise.race([p.catch(()=>{}),wait(5000)]); // never wait for ever
 const px1=new Uint8Array(4),timed=()=>{const gl=renderer.getContext(),t=performance.now();composer.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);return performance.now()-t;};
 async function tune(){let ms=1e9;for(let i=0;i<5;i++){const t=timed();if(i>1)ms=Math.min(ms,t);bar(.8+i*.035);await frame();}
@@ -562,7 +570,7 @@ function start(fresh){fresh=fresh===true;state.brake=false;siege.stop();
   equal=!!cfg.rated;def=stats(shipType);mountShip(shipType);shipRoot.visible=true;
   clearWreck();
   rocks.forEach(k=>{k.active=false;k.m.visible=false;});missiles.forEach(m=>m.m.visible=false);bolts.forEach(b=>b.m.visible=false);fx.clear();foes.clear();booms=[];lock.visible=false;
-  const m=cfg.m,war=!!(m&&m.siege),D=DIFF[cfg.online?'normal':diff];state.run={mode:war?'siege':cfg.mode,m,phase:'',at:0,n:0,gates:0,cargo:100,limit:m&&m.time?Math.round(m.time*D.time):0,density:(m?m.density*(m.type==='hunt'?1.3:.8):cfg.mode==='race'?.85:cfg.mode==='train'?.05:.47)*D.dens,downs:0,D,load:m&&m.type==='deliver'?m.load||'food':'',map:mapKey,zone:1,bossAt:ZONE,jump:0,bosses:0,bossPay:0};
+  const m=cfg.m,war=!!(m&&m.siege),D=DIFF[cfg.online?'normal':diff];state.run={mode:war?'siege':cfg.mode,m,flight:ticket,phase:'',at:0,n:0,gates:0,cargo:100,limit:m&&m.time?Math.round(m.time*D.time):0,density:(m?m.density*(m.type==='hunt'?1.3:.8):cfg.mode==='race'?.85:cfg.mode==='train'?.05:.47)*D.dens,downs:0,D,load:m&&m.type==='deliver'?m.load||'food':'',map:mapKey,zone:1,bossAt:ZONE,jump:0,bosses:0,bossPay:0};
   boss.hide();tutor.stop();$('jump').style.opacity=0;
   Object.assign(state,{mode:'play',hold:cfg.mode!=='race'?3:fresh?10:5,x:0,vx:0,y:0,vy:0,combo:0,comboT:0,ev:null,evT:22,evLeft:0,evTick:0,pickT:5,trailT:1,gateT:m&&m.type==='gates'?.5:12,gems:0,hullMul:1,pw:{},speed:50,target:62*def.speed,hp:def.hp,maxHp:def.hp,dist:0,score:0,time:0,spawnAcc:0,shake:0,stun:0,boost:1,boostT:0,heat:0,overheat:0,fireCd:0,missiles:1,maxSh:def.shield,sh:def.shield,shHit:0,rkT:m&&(m.type==='hunt'||m.type==='pirates')?4:11,foeT:m?m.type==='pirates'?3:m.type==='deliver'?m.n>=4?rand(16,24):999:m.type==='collect'?45:999:36,respawn:0,slowmo:0,sprint:false,spike:1,spikeT:0,warp:.3,warpT:0,invuln:3,mines:1,road:1,inCut:false,offT:0,offSaid:false});
   if(state.run.load==='heavy'){def.handle*=.68;state.target*=.94;}
@@ -575,7 +583,7 @@ function start(fresh){fresh=fresh===true;state.brake=false;siege.stop();
   for(let z=-60;z>SP0;z-=34)spawnRock(z,{decor:true,cls:Math.random()<.5?'large':'medium'});}
   $('goal').style.display=cfg.mode==='train'?'none':'flex';$('gIcon').innerHTML=icon(m?m.type:cfg.mode==='endless'?'endless':'race');$('gBar').innerHTML='<i></i>'+(race.on?race.list.map(k=>`<u style="background:${k.col}"></u>`).join('')+'<u style="background:#fff;width:13px;height:13px;top:-4px"></u>':'');$('gTime').classList.remove('low');$('gText')._v=$('gTime')._v=null;$('gTime').textContent='';$('goal').classList.remove('boss');
   if(cfg.online){state.hold=999;$('count').innerHTML='<small>Waiting for the others</small>';}$('restart').style.display=cfg.online?'none':'';
-  hudT=0;if(m)pop(state.run.load&&CARGO[state.run.load].hint||GOAL[m.type](m),3);
+  ticket=0;hudT=0;if(m)pop(state.run.load&&CARGO[state.run.load].hint||GOAL[m.type](m),3);
   setScreen(null);
 }
 // from space to the land under the clouds: the same light as for a landing
@@ -702,35 +710,39 @@ function gameOver(why){if(state.mode!=='play')return;wreckShip();
   if(siege.on){const r=state.run;r.downs++;if(r.m.type==='attack'&&--siege.lives<=0){state.mode='over';return conclude(false,'All three ships are lost');}
     state.respawn=2.6;state.hp=1;state.sh=0;state.boostT=0;release();pop(r.m.type==='attack'?`Ship lost. ${siege.lives} left`:'Ship lost. Back in a moment',2);return;}
   state.mode='over';why=why||'Hull destroyed';const r=state.run;
-  if(r.mode==='endless'&&!r.revived&&state.time>25&&gemsNow()>=GOODS.revive.cost&&(!cloud.on||cloud.up)){setTimeout(()=>{if(state.run!==r||state.mode!=='over')return;setScreen('revive');$('revY').disabled=false;const b=$('revT').firstChild;b.style.animation='none';b.offsetWidth;b.style.animation='';r.offer=setTimeout(()=>noRevive(r,why),8000);r.why=why;},1300);return;}
+  if(r.mode==='endless'&&!r.revived&&state.time>25&&gems>=GOODS.revive.cost&&cloud.up){setTimeout(()=>{if(state.run!==r||state.mode!=='over')return;setScreen('revive');$('revY').disabled=false;const b=$('revT').firstChild;b.style.animation='none';b.offsetWidth;b.style.animation='';r.offer=setTimeout(()=>noRevive(r,why),8000);r.why=why;},1300);return;}
   conclude(false,why);}
 function noRevive(r=state.run){if(!r.offer)return;clearTimeout(r.offer);r.offer=0;if(state.run===r&&screenId==='revive')conclude(false,r.why);}
 $('revN').onclick=()=>noRevive();
-$('revY').onclick=async()=>{const r=state.run;if(!r.offer)return;clearTimeout(r.offer);$('revY').disabled=true;const ok=await pay('revive');if(state.run!==r||screenId!=='revive')return;if(!ok)return noRevive(r);r.offer=0;r.revived=true;clearWreck();state.mode='play';setScreen(null);respawn();state.invuln=4;state.missiles=Math.max(state.missiles,2);};
+$('revY').onclick=async()=>{const r=state.run;if(!r.offer)return;clearTimeout(r.offer);$('revY').disabled=true;const ok=await buyIt('revive');if(state.run!==r||screenId!=='revive')return;if(!ok)return noRevive(r);r.offer=0;r.revived=true;clearWreck();state.mode='play';setScreen(null);respawn();state.invuln=4;state.missiles=Math.max(state.missiles,2);};
 function respawn(){Object.assign(state,{respawn:0,hp:state.maxHp,sh:state.maxSh,dist:Math.max(0,state.dist-10),speed:24,x:0,y:0,vx:0,vy:0,stun:0,invuln:3,heat:0,overheat:0});shipRoot.visible=true;camReset();for(const k of rocks)if(k.active&&k.m.position.z>-70){k.active=false;k.m.visible=false;}fx.ring(shipRoot.position,10,0x9fe0ff);snd.play('respawn');}
 function finish(win,why){if(state.mode!=='play'&&state.mode!=='land')return;if(win){state.mode='won';state.boostT=0;foes.clear();lock.visible=false;flashAt(shipRoot.position,6,0x9fe0ff);}else state.mode='over';conclude(win,why);}
-let loc=store.get('loc','dune'),runs=store.get('runs',0),log=store.get('log',{});if(!WORLD[loc])loc='dune';
-let done=store.get('missions',{}),raceBest=store.get('race',{});
-const mstars=id=>done[id]||0,open=i=>i<=MISSIONS.filter(m=>mstars(m.id)).length+1,total=()=>MISSIONS.reduce((a,m)=>a+mstars(m.id),0);
+let loc='dune',runs=0,log=store.get('log',{}),done={},raceBest={};
+const mstars=id=>done[id]||0,open=i=>OPEN.missions||i<=MISSIONS.filter(m=>mstars(m.id)).length+1,total=()=>MISSIONS.reduce((a,m)=>a+mstars(m.id),0);
 let noteT=0;function pop2(t){const e=$('note');e.textContent=t;e.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>e.classList.remove('on'),2400);}
 const earned=g=>{$('earned').innerHTML=giftIcons(Object.fromEntries(Object.entries(g).filter(q=>q[1])))+(g.credits||g.parts?'<small>in your inbox</small>':'');};
+const flown=()=>{const lg=log[shipType]||(log[shipType]={f:0,km:0});lg.f++;lg.km+=state.dist/100;store.set('log',log);};
 function conclude(win,why){$('overRows').innerHTML='';
-  release();{const good=win&&(state.run.mode!=='race'||race.place(state.dist*10)<4);snd.play(good?'win':'lose',{exact:true,wait:win?.15:.9});}const r=state.run,m=r.m,sc=Math.floor(state.score);let pay=Math.floor(sc/20)+state.gems+(r.kills||0)*(m&&m.siege?10:40)+(r.bossPay||0),part=0,title,line='',st=-1;
-  if(m){title=m.siege?win?'Victory':'Defeat':m.free?win?'Delivered':'Delivery failed':win?'Mission complete':'Mission failed';if(win&&m.free){st=stars(m,{hull:state.hp/state.maxHp,cargo:r.cargo});pay+=Math.round(m.pay*r.D.pay*r.cargo/100);loc=m.to;runs++;store.set('loc',loc);store.set('runs',runs);}else if(win){st=stars(m,{hull:state.hp/state.maxHp,left:r.limit-state.time,cargo:r.cargo,gems:state.gems,base:siege.base?siege.base.hp/siege.base.hp0:1,downs:r.downs});const old=mstars(m.id);pay+=Math.round(m.pay*r.D.pay*(old?.25:1));if(st>old){done[m.id]=st;store.set('missions',done);}}else st=0;line=win?m.name:why;if(win&&r.land){const b=Math.round(m.pay*.1*r.land);pay+=b;line+=` · ${r.land===2?'Perfect':'Good'} landing +${b}`;}}
-  else if(r.mode==='train'){const first=!store.get('tut',false);store.set('tut',true);pay=first?300:0;part=first?1:0;title='You are ready';line=first?'A reward for your first training flight':'Training complete';}
-  else if(r.mode==='race'){const n=race.place(state.dist*10);title=PLACES[n-1];if(cfg.online)return netResult(pay);pay+=Math.round(PRIZE[n-1]*r.D.pay);line=MAPS[mapKey].name+' · '+mmss(state.time);if(!raceBest[mapKey]||n<raceBest[mapKey]){raceBest[mapKey]=n;store.set('race',raceBest);}}
+  release();const r=state.run,m=r.m,place=r.mode==='race'?race.place(state.dist*10):0,good=win&&(!place||place<4);snd.play(good?'win':'lose',{exact:true,wait:win?.15:.9});const sc=Math.floor(state.score);let title,line='',st=-1;if(place&&cfg.online)return netResult();
+  if(m){title=m.siege?win?'Victory':'Defeat':m.free?win?'Delivered':'Delivery failed':win?'Mission complete':'Mission failed';st=win?stars(m,{hull:state.hp/state.maxHp,left:r.limit-state.time,cargo:r.cargo,gems:state.gems,base:siege.base?siege.base.hp/siege.base.hp0:1,downs:r.downs}):0;line=win?m.name:why;}
+  else if(r.mode==='train'){title='You are ready';line=P().tut<2?'A reward for your first training flight':'Training complete';}
+  else if(place){title=PLACES[place-1];line=MAPS[mapKey].name+' · '+mmss(state.time);}
   else{const b=best[bestKey()]||0;if(sc>b){best[bestKey()]=sc;store.set('best',best);}title=sc.toLocaleString();line=`Zone ${r.zone} · ${r.bosses} ${r.bosses===1?'boss':'bosses'} · Best ${Math.max(sc,b).toLocaleString()} · ${SHIPS[shipType].name}`;}
-  const lg=log[shipType]||(log[shipType]={f:0,km:0});lg.f++;lg.km+=state.dist/100;store.set('log',log);const prize={credits:pay,parts:part},src=m?m.name:r.mode==='race'?'Race, '+MAPS[mapKey].name:r.mode==='train'?'Training flight':'Endless flight';rewards.add(src,prize);
-  $('overWhy').textContent=m?'':r.mode==='race'?'Finish':r.mode==='train'?'Training':why;$('final').textContent=title;$('final').style.color=m&&!win?'#ff7a66':'';$('overBest').textContent=line;earned(prize);
+  // the prize is counted by the rules of js/economy.js, on the server; what is sent is only what happened
+  const told=r.flight?cloud.land({id:r.flight,win:place?true:!!win,score:sc,crystals:state.gems,kills:r.kills||0,bosses:r.bosses,place,hull:clamp(state.hp/state.maxHp,0,1),left:r.limit?Math.max(0,r.limit-state.time):0,cargo:r.cargo,base:siege.base?clamp(siege.base.hp/siege.base.hp0,0,1):1,downs:r.downs,land:r.land||0,sec:state.time}).catch(e=>({err:e.message})):Promise.resolve(null);flown();r.flight=0;
+  $('overWhy').textContent=m?'':place?'Finish':r.mode==='train'?'Training':why;$('final').textContent=title;$('final').style.color=m&&!win?'#ff7a66':'';$('overBest').textContent=line;$('earned').textContent='';
   $('overStars').innerHTML=st<0?'':[1,2,3].map(i=>icon('star',i<=st?'on':'')).join('');
   const i=m?MISSIONS.indexOf(m):-1,nx=win&&i>=0&&MISSIONS[i+1],fd=win&&m&&m.free;$('nextM').style.display=nx?'':'none';$('again').style.display=fd?'none':'';$('again').className=nx?'ghost':'go';$('back').className=fd?'go':'ghost';$('back').innerHTML=icon(m&&m.free?'map':m&&m.siege?'battle':'home')+(m&&m.free?'Star map':m&&m.siege?'Battles':'Menu');
-  const run=state.run;setTimeout(()=>{if(state.run===run&&(state.mode==='over'||state.mode==='won')){setScreen('over');if(pay+part&&win&&(r.mode!=='race'||race.place(state.dist*10)<4))rewards.reveal(prize,title,'It is in your inbox');for(let i=0;i<st;i++)snd.play('star',{exact:true,wait:.25+i*.3,rate:1+i*.12});}},win?1700:1400);}
-const again=()=>{if(cfg.rated){toMenu('online');getNet().find();return;}if(cfg.online)return;if(cfg.mode==='endless'&&state.run.map&&state.run.map!==mapKey)return go({...cfg,map:state.run.map});start();}; // a long flight ends far from the map it began on
+  const here=()=>state.run===r&&(state.mode==='over'||state.mode==='won'),shown=wait(win?1700:1400).then(()=>{if(!here())return;setScreen('over');for(let i=0;i<st;i++)snd.play('star',{exact:true,wait:.25+i*.3,rate:1+i*.12});});
+  told.then(async q=>{if(!q)return;if(here()){if(q.err)$('earned').innerHTML=`<small>${q.err==='net'?'The prize arrives when the connection is back':cloud.why(q.err)}</small>`;else{earned(q.prize);if(q.land)$('overBest').textContent=line+` · ${r.land===2?'Perfect':'Good'} landing +${q.land}`;}}
+    await shown;if(q.err)return;if(here()&&good&&(q.prize.credits||q.prize.parts))rewards.reveal(q.prize,title,'It is in your inbox');taskNote(q);});}
+function taskNote(q){if(q.tasks&&q.tasks.length)pop2('Task of the day done: '+TASK_TEXT[q.tasks[0]]);if(q.items&&q.items.length)pop2('From the season pass: '+itemName(q.items[0]));}
+const again=async()=>{if(busy)return;if(cfg.rated){toMenu('online');getNet().find();return;}if(cfg.online)return;if(cfg.mode==='endless'&&state.run.map&&state.run.map!==mapKey)return go({...cfg,map:state.run.map});if(gate())return;const run=state.run,mode=state.mode;busy=true;try{const id=await announce(cfg);if(state.run!==run||state.mode!==mode)return;ticket=id;start();}catch(e){if(!cloud.why.known(e.message))throw e;grounded(e);}finally{busy=false;}}; // a long flight ends far from the map it began on
 // ---- the race against people ----
 const PLACES=['1st place','2nd place','3rd place','4th place','5th place','6th place'];
 let pilot=store.get('pilot',''),raceAt=0; // raceAt: the moment of the start, by the clock of this device
 const online=()=>!!(net&&net.on&&cfg.online&&state.run.mode==='race'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function getNet(){if(net)return net;net=makeNet({me:()=>({name:cleanName(pilot),ship:shipType,paint:paintOf[shipType]||'classic',flame,rating:cloud.on?cloud.me.rating:1000}),cloud,valid:{flame:s=>Object.hasOwn(FLAMES,s),ship:s=>Object.hasOwn(SHIPS,s),paint:s=>Object.hasOwn(PAINTS,s),map:s=>Object.hasOwn(MAPS,s)},on:{
+function getNet(){if(net)return net;net=makeNet({me:()=>({name:cleanName(pilot),ship:shipType,paint:paintOf[shipType]||'classic',flame,rating:cloud.rating}),cloud,valid:{flame:s=>Object.hasOwn(FLAMES,s),ship:s=>Object.hasOwn(SHIPS,s),paint:s=>Object.hasOwn(PAINTS,s),map:s=>Object.hasOwn(MAPS,s)},on:{
   change(){renderOnline();},
   start(map){go({mode:'race',map,online:true,rated:net.rated&&net.served});},
   go(ms){raceAt=performance.now()-ms;if(cfg.online&&state.hold>900)state.hold=6;},
@@ -751,21 +763,21 @@ function netRace(){const l=net.others();race.start(1,l.map(p=>({id:p.id,name:p.n
     if(s.fresh){s.fresh=false;s.age=0;}else s.age=(s.age||0)+dt;const live=s.age<1;k.active=!s.dead;k.sh=s.sh;k.v=live?s.v:0;const e=1-Math.exp(-7*dt),far=Math.abs(s.p-k.p)>140;
     if(live){s.p+=s.v*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;}if(far){k.p=s.p;k.x=s.x;k.y=s.y;}else{k.p+=k.v*dt;k.p+=(s.p-k.p)*e;k.x+=(s.x-k.x)*e;k.y+=(s.y-k.y)*e;}k.vx=s.vx;k.vy=s.vy;if(k.hit>0&&false)k.hit-=dt;};});}
 // this ship is at the finish. The places are known at once among friends without a server; with one, its clock decides when everybody is there
-function netResult(pay){const run=state.run;run.pay=pay;run.fin=state.time;
-  const lg=log[shipType]||(log[shipType]={f:0,km:0});lg.f++;lg.km+=state.dist/100;store.set('log',log);
+function netResult(){const run=state.run;run.fin=state.time;flown();
   if(net.served){overText('Finish','Waiting for the others',MAPS[mapKey].name+' · '+mmss(state.time));$('earned').innerHTML='';overButtons();setTimeout(()=>{if(state.run===run&&state.mode==='won'&&screenId!=='over')setScreen('over');},1500);return;}
   const t=p=>p.id===net.id?run.fin:p.done||0,rows=[...net.list].sort((a,b)=>(t(b)>0)-(t(a)>0)||t(a)-t(b)).map((p,i)=>({...p,place:i+1,time:t(p),delta:0}));netTable(rows,net.id);net.update();}
 function overText(a,b,c){$('overWhy').textContent=a;$('final').textContent=b;$('final').style.color='';$('overBest').textContent=c;$('overStars').innerHTML='';}
 function overButtons(){$('nextM').style.display='none';$('again').style.display=cfg.rated&&state.run.table?'':'none';$('again').className='go';$('back').className=cfg.rated?'ghost':'go';$('back').innerHTML=icon(cfg.rated?'home':'race')+(cfg.rated?'Menu':'Back to the room');}
 function netTable(rows,id){if(!cfg.online||state.mode==='menu')return;const run=state.run,me=rows.find(r=>r.id===id);if(!me||run.table)return;run.table=true;const late=state.mode==='play';
-  if(late){state.mode='won';state.boostT=0;lock.visible=false;release();run.pay=Math.floor(state.score/20)+state.gems;}
-  const win=(me.time||!net.served?PRIZE[me.place-1]:0)+(run.pay||0),prize={credits:win};rewards.add('Online race, '+MAPS[mapKey].name,prize);
+  if(late){state.mode='won';state.boostT=0;lock.visible=false;release();}
+  // with a server the prize comes as a letter; without one the rules of the trial pay it
+  const prize={credits:me.time?RACE_PAY[me.place-1]>>(cfg.rated?0:1):0};if(!net.served&&me.time)cloud.treat(me.place);
   const show=()=>{if(state.run!==run||state.mode!=='won')return;overText(cfg.rated?'Rated race':'Online race',PLACES[me.place-1],MAPS[mapKey].name+(me.time?' · '+mmss(me.time):'')+(cfg.rated?` · Rating ${me.rating} (${me.delta>=0?'+':''}${me.delta})`:''));earned(prize);overButtons();
     $('overRows').innerHTML=rows.map(r=>`<div class="${r.id===id?'me':''}"><b>${r.place}</b><span data-raw>${esc(r.name)}</span><em>${r.time?mmss(r.time):'—'}</em>${cfg.rated?`<i class="${r.delta<0?'dn':''}">${r.delta>=0?'+':''}${r.delta}</i>${r.id===id||!r.pid?'<s></s>':`<button data-report="${r.pid}" aria-label="Report this name">${icon('flag')}</button>`}`:''}</div>`).join('');
-    if(screenId!=='over')setScreen('over');if(me.place<4&&rows.length>me.place)rewards.reveal(prize,PLACES[me.place-1],'It is in your inbox');cloud.on&&cfg.rated&&cloud.sync();};
+    if(screenId!=='over')setScreen('over');if(me.place<4&&rows.length>me.place)rewards.reveal(prize,PLACES[me.place-1],'It is in your inbox');cloud.on&&setTimeout(()=>cloud.sync(),1200);};
   if(screenId==='over'||late)show();else setTimeout(show,1500);}
 let copied=0,onMode='rated',top={at:0,list:null,place:0};
-async function loadTop(){if(!cloud.on||Date.now()-top.at<20000)return;top.at=Date.now();try{const d=await cloud.call('board');Object.assign(top,{list:d.top,place:d.place});}catch(e){top.at=0;}renderOnline();}
+async function loadTop(){if(!cloud.on||!cloud.up||Date.now()-top.at<20000)return;top.at=Date.now();try{const d=await cloud.call('board');Object.assign(top,{list:d.top,place:d.place});}catch(e){top.at=0;}renderOnline();}
 const nameBox=()=>`<input id="onName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Pilot" aria-label="Your name" value="${esc(pilot)}">`;
 function nameWatch(){const e=$('onName');if(!e)return;e.oninput=()=>{pilot=e.value;store.set('pilot',cleanName(pilot)===pilot.trim()?pilot:cleanName(pilot));};
   e.onchange=async()=>{const n=cleanName(e.value);if(badName(n)){pilot=cloud.on?cloud.me.name:'';store.set('pilot',pilot);e.value=pilot;return pop2('This name cannot be used');}pilot=n==='Pilot'?'':n;store.set('pilot',pilot);if(cloud.on&&cloud.me.name!==n)try{await cloud.call('name',{name:n});top.at=0;loadTop();}catch(x){pop2(cloud.why(x.message));}};}
@@ -792,15 +804,15 @@ function renderRated(E,N){
   const m=cloud.me||{rating:1000,games:0,wins:0},err=N&&N.error,look=N&&N.busy,sec=look?(Date.now()-N.since)/1000|0:0,end=Math.max(1,Math.ceil((seasonEnd(cloud.now())-cloud.now())/864e5));
   E.innerHTML=`<div class="pnl"><h3>Pilot</h3>${nameBox()}<div class="rk">${leagueBadge(m.rating)}<b>${m.rating}</b></div><p>${m.games?`${m.games} races, ${m.wins} won`:'No races this season yet'}</p><button class="ghost" data-on="ship">${icon('next')}${SHIPS[shipType].name}</button></div>
     <div class="pnl mid2">${look?`<div class="seek"><i></i><i></i>${icon('globe')}</div><h3>${N.on||!N.waiting?'Pilots found':'Looking for pilots of your rating…'}</h3><p>${N.on||!N.waiting?'The race is being prepared':`<span id="qT">${sec}</span> s · ${N.waiting} in the queue`}</p>${sec>=25&&N.waiting?`<p class="msg2">Few pilots are online now. You can race the bots.</p><button class="ghost" data-race="bots">${icon('bot')}Against bots</button>`:''}<button class="ghost" data-on="stop">Cancel</button>`
-      :`<h3>Rated race</h3><p>All ships are equal here: the third level of every part. Only skill decides.</p><p>First race of the day: +2 diamonds. The season ends in ${end} days.</p>${err?`<p class="msg2">${esc(err)}</p>`:!cloud.up?'<p class="msg2">No connection with the server yet.</p>':''}<button class="go big" data-on="find" ${cloud.on?'':'disabled'}>${icon('play')}Find a race</button><button class="ghost" data-on="leagues">${icon('league')}Leagues</button>`}</div>
+      :`<h3>Rated race</h3><p>Every ship has the third level of all parts. Which ship you fly and how you fly decide the race.</p><p>First race of the day: +${RACE_GIFT.gems} diamond. The season ends in ${end} days.</p>${err?`<p class="msg2">${esc(err)}</p>`:!cloud.up?'<p class="msg2">No connection with the server yet.</p>':''}<button class="go big" data-on="find" ${cloud.on?'':'disabled'}>${icon('play')}Find a race</button><button class="ghost" data-on="leagues">${icon('league')}Leagues</button>`}</div>
     <div class="pnl"><h3>Best of the season${top.place?` <small>you: ${top.place}</small>`:''}</h3><div class="tb">${(top.list||[]).map((p,i)=>`<div class="${p.id===cloud.id?'me':''}"><b>${i+1}</b><span data-raw>${esc(p.name)}</span>${icon('league').replace('class="ic ',`style="color:${league(p.rating).col}" class="ic `)}<em>${p.rating}</em>${p.id===cloud.id?'<s></s>':`<button data-report="${p.id}" aria-label="Report this name">${icon('flag')}</button>`}</div>`).join('')||`<p>${top.list?'Nobody has raced this month. Be the first.':'…'}</p>`}</div></div>`;nameWatch();}
 setInterval(()=>{if(screenId!=='online'||onMode!=='rated'||!net||!net.busy||!net.waiting)return;const s=(Date.now()-net.since)/1000|0;if(s===25)renderOnline();else if($('qT'))$('qT').textContent=s;},1000);
 async function report(id){if(!await ask('Report this name?','Use it for rude names. A name with several reports is replaced.','Report'))return;try{await cloud.call('report',{about:id,why:'name'});pop2('Thank you. The report is sent');}catch(e){pop2(cloud.why(e.message));}}
-function onlineClick(d){const N=getNet(),names=Object.keys(MAPS);snd.init();
-  if(d.on==='find')N.find();if(d.on==='stop')N.leave();if(d.on==='leagues')return ask('Leagues',ladder(cloud.me.rating)+'<p>At the end of a month every pilot with five races gets the diamonds of the league. Then half of the distance to 1000 is lost and a new season starts.</p>','Got it',true);if(d.on==='create')N.create(mapKey);if(d.on==='join')N.join($('onCode').value);if(d.on==='ready')N.ready(!N.mine.ready);if(d.on==='start')N.start();
-  if(d.on==='map')N.setMap(names[(names.indexOf(N.map)+ +d.d+names.length)%names.length]);if(d.on==='ship'){swapShip(1);N.update();renderOnline();}
+function onlineClick(d){const N=getNet(),names=Object.keys(MAPS);snd.init();if(['find','create','join','ready','start'].includes(d.on)&&!(d.on==='ready'&&N.mine?.ready)&&!canFly())return offerShip(shipType);
+  if(d.on==='find')N.find();if(d.on==='stop')N.leave();if(d.on==='leagues')return ask('Leagues',ladder(cloud.rating)+'<p>At the end of a month every pilot with five races gets the diamonds of the league. Then half of the distance to 1000 is lost and a new season starts.</p>','Got it',true);if(d.on==='create')N.create(mapKey);if(d.on==='join')N.join($('onCode').value);if(d.on==='ready')N.ready(!N.mine.ready);if(d.on==='start')N.start();
+  if(d.on==='map')N.setMap(names[(names.indexOf(N.map)+ +d.d+names.length)%names.length]);if(d.on==='ship'){do swapShip(1);while(!canFly());N.update();renderOnline();}
   if(d.on==='share'){const url=location.origin+location.pathname+'?room='+N.code,ok=()=>{copied=Date.now()+2500;renderOnline();setTimeout(renderOnline,2600);};if(navigator.share&&COARSE)navigator.share({title:'Space Guardians',text:tr('Race me in Space Guardians'),url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(ok).catch(()=>{});}}
-function toMenu(id='home'){if(equal){equal=false;def=stats(shipType);}if(cfg.mode==='endless'&&state.run.map&&state.run.map!==mapKey&&MAPS[state.run.map]){mapKey=state.run.map;enterMap();}state.mode='menu';siege.stop();works.stop();noFar();holes.forEach(h=>{h.t=0;h.g.visible=false;});$('count').innerHTML='';fx.clear();foes.clear();booms=[];lock.visible=false;missiles.forEach(b=>b.m.visible=false);bolts.forEach(b=>b.m.visible=false);mapLight();camera.up.set(0,1,0);mountShip(shipType);shipRoot.visible=true;picks.clear();race.stop();boss.hide();tutor.stop();track.show(false);sky.turn(0,0);$('hud').classList.remove('race');$('jump').style.opacity=0;planet.hide();clearWreck();rocks.forEach(k=>{k.active=false;k.m.visible=false;});renderMenus();setScreen(id);if(cfg.online){const rated=cfg.rated;cfg={mode:'race'};if(net&&net.on)rated?net.leave():net.back();renderOnline();}}
+function toMenu(id='home'){if(equal){equal=false;def=stats(shipType);}if(cfg.mode==='endless'&&state.run.map&&state.run.map!==mapKey&&MAPS[state.run.map]){mapKey=state.run.map;enterMap();}state.mode='menu';siege.stop();works.stop();noFar();holes.forEach(h=>{h.t=0;h.g.visible=false;});$('count').innerHTML='';fx.clear();foes.clear();booms=[];lock.visible=false;missiles.forEach(b=>b.m.visible=false);bolts.forEach(b=>b.m.visible=false);mapLight();camera.up.set(0,1,0);mountShip(shipType);shipRoot.visible=true;picks.clear();race.stop();boss.hide();tutor.stop();track.show(false);sky.turn(0,0);$('hud').classList.remove('race');$('jump').style.opacity=0;planet.hide();clearWreck();rocks.forEach(k=>{k.active=false;k.m.visible=false;});renderMenus();setScreen(id);gate();if(cfg.online){const rated=cfg.rated;cfg={mode:'race'};if(net&&net.on)rated?net.leave():net.back();renderOnline();}}
 
 // ================= MENUS =================
 setTimeout(()=>snd.get('ui'),1500);setTimeout(()=>snd.get('fly'),4000);
@@ -822,52 +834,68 @@ const LOOPS=['m_menu','m_flight','m_battle','m_race','siren','engine','sprint','
 function openSounds(){snd.init();for(const g of['ui','fly','land','base'])snd.load(g);
   $('sndList').innerHTML=Object.entries(SOUNDS).map(([g,l])=>`<h3>${g}</h3><div>${Object.entries(l).map(([k,n])=>`<button data-play="${k}">${n}<small></small></button>`).join('')}</div>`).join('');}
 async function hear(b){const n=b.dataset.play;if(n.startsWith('m_'))await snd.load('m'+n.slice(2));const all=snd.takes(n);if(!all)return;const i=b.take=((b.take??-1)+1)%all,long=LOOPS.includes(n)||n.startsWith('amb_');snd.stop('test');snd.play(n,{take:i,exact:true,force:true,dur:n.startsWith('m_')?14:long?5:0,tag:'test',v:long?.6:1});b.lastChild.textContent=all>1?`${i+1} of ${all}`:'';}
-// ---- diamonds. With an account the server keeps them; what still waits in the inbox is not shown as spendable yet ----
-const rewards=makeRewards({$,store,snd,bank:g=>give(g),change(){badge();wallet();if(screenId==='inbox')rewards.render();}});
-const cloud=makeCloud({store,hello:()=>({name:pilot||'Pilot',gems:gems+(rewards.sum().gems||0),items:owned}),made(){rewards.noGems();gems=0;store.set('gems',0);},
-  change(){wallet();renderDaily();if(cloud.on&&cloud.me.name&&!pilot&&cloud.me.name!=='Pilot'){pilot=cloud.me.name;store.set('pilot',pilot);}if(state.mode==='menu'){if(screenId==='shopS')renderShop();if(screenId==='online')renderOnline();if(screenId==='rsel')renderRsel();if(screenId==='garage')renderPaint();if(screenId==='settings')options.render();}},
-  letters(l){let paid=null;for(const m of l){rewards.add(m.src,m.g);if(m.src==='Purchase')paid=m.g;}if(paid)rewards.reveal(paid,'Thank you!','It is in your inbox');},
-  lost(){pop2(cloud.why('sign'));}});
-cloud.skus=['gems_100','gems_550','gems_1200','gems_2500','gems_6500','starter_1','card_30'];
-const gemsNow=()=>cloud.on?Math.max(0,cloud.me.gems-(rewards.sum().gems||0)):gems,hasItem=id=>cloud.on?cloud.me.items.includes(id):owned.includes(id);
+// ---- what the player owns. The record is on the server (or, in the trial, on the device); here is only a mirror of it ----
+function refresh(){mirror();if(gate())return;wallet();badge();if(state.mode!=='menu')return;renderDaily();if(screenId==='home')renderShip();if(screenId==='inbox')rewards.render();if(screenId==='shopS')renderShop();if(screenId==='passS')renderPass();if(screenId==='online')renderOnline();if(screenId==='rsel')renderRsel();if(screenId==='garage')renderUpg();if(screenId==='settings')options.render();}
+const cloud=makeCloud({store,hello:()=>cleanName(pilot),change(){refresh();},
+  news(l){for(const q of l)if(q.src.startsWith('Season reward')||q.src==='Diamond card')pop2(q.src+': '+giftText(q.g));}});
+const P=()=>cloud.P,hasItem=id=>ownsIt(P(),id),canFly=(t=shipType)=>mayFly(P(),t,cloud.day()),price=id=>costOf(id,cloud.day());
+function mirror(){if(!cloud)return;const p=cloud.P;({credits,parts,loc,runs}=p);gems=Math.max(0,p.gems);upg=p.upg;done=p.missions;raceBest=p.race;if(cloud.on&&!pilot&&cloud.me.name!=='Pilot'){pilot=cloud.me.name;store.set('pilot',pilot);}}
+const itemName=id=>{const [t,k]=id.split(':');return(t==='ship'?SHIPS:t==='flame'?FLAMES:PAINTS)[k].name;};
+const rewards=makeRewards({$,list:()=>P().inbox,act:id=>cloud.act('take',id===undefined?{}:{id}),snd,fail:e=>pop2(cloud.why(e.message))});
+// asks for something and says in words what went wrong; null: it did not happen
+let paying=false;async function did(name,b){if(paying)return null;paying=true;try{return await cloud.act(name,b);}catch(e){if(!cloud.why.known(e.message))throw e;if(e.message==='price')cloud.sync();if(e.message==='poor'){needGems(b.what?price(b.what):0);return null;}pop2(cloud.why(e.message));no();return null;}finally{paying=false;refresh();}}
+function needGems(cost){no();pop2(cost>gems?`You need ${(cost-gems).toLocaleString()} more diamonds`:'Not enough diamonds');if(state.mode==='menu'){shTab='gems';renderShop();setScreen('shopS');}}
+const buyIt=what=>did('buy',{what,cost:price(what)});
+// one question before diamonds are spent
+async function buyAsk(what,title,text){const c=price(what);if(gems<c){needGems(c);return null;}const cash=cloud.money(c);if(!await ask(title,`${text} ${icon('gem')} ${c.toLocaleString()}${cash?` <small data-raw>${cash}</small>`:''}`,'Buy'))return null;const r=buyIt(what);if(screenId==='shopS')renderShop();return r;}
+async function offerShip(t){const c=price('ship:'+t),was=GOODS['ship:'+t].cost,d=SHIPS[t];if(await ask(d.name,`<span class="ofs">${shipIcon(t)}<span>${d.desc}<br>${SKILLS[t].name}: ${SKILLS[t].text}</span></span>${icon('gem')} ${c<was?`<s>${was.toLocaleString()}</s> `:''}${c.toLocaleString()} <small data-raw>${cloud.money(c)}</small>`,gems<c?'Get diamonds':'Buy')){if(gems<c)return needGems(c);if(await buyIt('ship:'+t)){snd.play('buy');shipType=t;store.set('ship',t);mountShip(t);if(screenId!=='shopS')setScreen('home');flashAt(shipRoot.position,9,0x9fe0ff);pop2('The ship is yours');}renderMenus();if(screenId==='shopS')renderShop();}}
+// a map opens for credits or for diamonds: two buttons in one question
+async function offerMap(k){const id='map:'+k,G=GOODS[id],c=price(id),how=await ask(MAPS[k].name,`<span class="ofs"><i class="mp" style="background-image:url(assets/th/sky_${k}.jpg)"></i><span>${MAPS[k].desc}<br>The map opens for good: missions, races and endless flights.</span></span>`,`${icon('credit')} ${G.coins.toLocaleString()}`,false,`${icon('gem')} ${c.toLocaleString()}`);if(!how)return;
+  if(await did('buy',how==='alt'?{what:id,cost:c}:{what:id,cost:c,coins:true})){snd.play('buy');pop2('The map is open');}renderMenus();}
+// ---- the first page, and everything that stands in the way of playing: it lies over the menus until it is settled ----
+const door={step:'mail',email:'',busy:false,msg:'',sent:0};let doorWas='';
+function gate(force){const b=state.mode==='menu'&&!(cloud.block==='wait'&&doorWas==='')?cloud.block:'',E=$('gate');$('menus').classList.toggle('gated',!!b);if(!b){if(doorWas&&state.mode==='menu'){doorWas='';E.classList.add('hide');}return false;}
+  const s={...door,block:b,lang:LANG.now,left:Math.max(0,Math.ceil((door.sent-Date.now())/1000)),google:cloud.sign.google,mail:cloud.sign.mail,privacy:PRIVACY},key=JSON.stringify([s.block,s.step,s.busy,s.msg,s.lang,s.left>0,!!s.google,s.mail]);E.classList.remove('hide');if(key===doorWas&&force!==true)return true;
+  const typed=$('dMail')?.value??$('dCode')?.value,was=$('dCode')?'dCode':'dMail';doorWas=key;E.innerHTML=doorView(s);if($('dMail'))$('dMail').value=was==='dMail'&&typed||door.email;if($('dCode')&&was==='dCode'&&typed)$('dCode').value=typed;return true;}
+const fresh=()=>{location.replace(location.pathname+(store.get('room','')?'?room='+store.get('room',''):''));}; // everything is read again, now for this account
+async function doorDo(f){if(door.busy)return;door.busy=true;door.msg='';gate();try{await f();}catch(e){if(!cloud.why.known(e.message))console.error(e);door.msg=cloud.why(e.message);}finally{door.busy=false;gate();}}
+const sendCode=()=>doorDo(async()=>{const r=await cloud.code(door.email,LANG.now);door.step='code';door.sent=Date.now()+45000;if(r.test)console.log('test code',r.test);});
+$('gate').addEventListener('submit',e=>{e.preventDefault();snd.init();if(e.target.dataset.form==='mail'){door.email=$('dMail').value.trim();if(!/^\S+@\S+\.\S+$/.test(door.email)){door.msg=cloud.why('email');return gate();}sendCode();}else{const code=$('dCode').value.replace(/\D/g,'');if(code.length<6){door.msg='The code has six digits';return gate();}doorDo(async()=>{await cloud.enter({email:door.email,code});fresh();});}});
+$('gate').addEventListener('click',e=>{const b=e.target.closest('button'),d=b&&b.dataset;if(!d)return;snd.init();if(d.lang){options.set('lang',d.lang);return gate();}
+  if(d.door==='trial'){cloud.pass();snd.play('click');}else if(d.door==='google')doorDo(()=>cloud.google());else if(d.door==='again')sendCode();else if(d.door==='back'){door.step='mail';door.msg='';gate();}else if(d.door==='retry')doorDo(()=>cloud.sync());else if(d.door==='other')doorDo(()=>cloud.out());
+  else if(d.door==='load')(async()=>{try{for(const r of await navigator.serviceWorker?.getRegistrations()||[])await r.update();for(const k of await caches.keys())await caches.delete(k);}catch(x){}location.reload();})();});
+setInterval(()=>{const e=$('dAgain');if(e&&!$('gate').classList.contains('hide')){const n=Math.ceil((door.sent-Date.now())/1000);if(n>0)e.textContent=`New code in ${n} s`;else gate();}},1000);
 function badge(){const n=rewards.count;$('inboxB').dataset.n=n>99?'99+':n;$('inboxB').classList.toggle('num',n>0);}
-function give(g){credits+=g.credits||0;if(!cloud.on)gems+=g.gems||0;parts+=g.parts||0;store.set('credits',credits);store.set('gems',gems);store.set('parts',parts);wallet();}
-let paying=false;async function pay(what){const G=GOODS[what];if(paying)return null;if(gemsNow()<G.cost){pop2('Not enough diamonds');no();return null;}
-  if(!cloud.on){gems-=G.cost;if(G.item){owned.push(what);store.set('owned',owned);}give({credits:G.credits,parts:G.parts});return{};}
-  paying=true;try{const g=await cloud.spend(what);give(g);return g;}catch(e){pop2(cloud.why(e.message));no();return null;}finally{paying=false;}}
-let askEnd=null;function ask(title,text,yes='Yes',only=false){if(askEnd)askEnd(false);$('askT').textContent=title;$('askP').innerHTML=text;$('askY').innerHTML=yes;$('askN').style.display=only?'none':'';$('ask').classList.remove('hide');return new Promise(f=>askEnd=v=>{askEnd=null;$('ask').classList.add('hide');f(v);});}
-$('askY').onclick=()=>askEnd&&askEnd(true);$('askN').onclick=()=>askEnd&&askEnd(false);$('ask').addEventListener('pointerdown',e=>{if(e.target.id==='ask'&&askEnd)askEnd(false);});
+let askEnd=null;function ask(title,text,yes='Yes',only=false,alt=''){$('askA').innerHTML=alt;$('askA').style.display=alt?'':'none';if(askEnd)askEnd(false);$('askT').textContent=title;$('askP').innerHTML=text;$('askY').innerHTML=yes;$('askN').style.display=only?'none':'';$('ask').classList.remove('hide');return new Promise(f=>askEnd=v=>{askEnd=null;$('ask').classList.add('hide');f(v);});}
+$('askY').onclick=()=>askEnd&&askEnd(true);$('askA').onclick=()=>askEnd&&askEnd('alt');$('askN').onclick=()=>askEnd&&askEnd(false);$('ask').addEventListener('pointerdown',e=>{if(e.target.id==='ask'&&askEnd)askEnd(false);});
 // ---- the calendar: one small gift for each date, a new one at midnight ----
-function calNow(){const day=cloud.day();if(cloud.on){const m=cloud.me;return{day,d:m.day.slice(0,7)===day.slice(0,7)?m.cal:[],claimed:m.day===day&&m.claimed};}
-  const c=store.get('cal',{m:'',d:[],last:''});return{day,d:c.m===day.slice(0,7)?c.d:[],claimed:c.last>=day&&Date.parse(c.last)-Date.parse(day)<40*864e5};}
-function renderDaily(){const c=calNow(),left=shot.left(),v=calView(c.day,c.d,c.claimed);$('giftB').classList.toggle('dot',!c.claimed);$('shotB').disabled=!left;$('shotB').classList.toggle('dot',left>0);$('shotS').textContent=left?`${left} left`:'Tomorrow';
+function calNow(){const day=cloud.day(),c=P().cal;return{day,d:c.m===day.slice(0,7)?c.d:[],claimed:c.last>=day};}
+function renderDaily(){{const p=P(),L=passLevel(p),o=dealsOf(cloud.day())[OPEN.ships?1:0];$('passS2').textContent=`Level ${L}`;$('passB').classList.toggle('dot',!p.today.done.length);$('saleS').textContent=`${itemName(o.id)} −${o.cut}%`;}const c=calNow(),left=shot.left(),v=calView(c.day,c.d,c.claimed);$('giftB').classList.toggle('dot',!c.claimed);$('shotB').disabled=!left;$('shotB').classList.toggle('dot',left>0);$('shotS').textContent=left?`${left} left`:'Tomorrow';
   $('days').innerHTML=v.days;$('dayMarks').innerHTML=v.marks;$('claim').disabled=c.claimed||paying;$('claim').textContent=c.claimed?'Taken':'Take '+giftText(gift(+c.day.slice(8)));dayClock();}
 const dayClock=()=>{$('dayT').textContent=calNow().claimed?'Next gift in '+hms(cloud.left()):'Changes in '+hms(cloud.left());};
-let dayWas='';setInterval(()=>{const d=cloud.day();if(d!==dayWas){const first=!dayWas;dayWas=d;if(!first){renderDaily();cloud.sync();}}if(screenId==='daily')dayClock();},1000);
-async function claimDay(){const c=calNow();if(c.claimed||paying)return;snd.init();let got;
-  if(cloud.on){paying=true;$('claim').disabled=true;try{got=(await cloud.call('claim')).got;}catch(e){pop2(cloud.why(e.message));if(e.message==='taken')cloud.sync();}finally{paying=false;}if(!got)return renderDaily();}
-  else{const n=+c.day.slice(8),d=[...c.d,n],mark=MARKS[d.length];store.set('cal',{m:c.day.slice(0,7),d,last:c.day});got=[{src:'Daily gift',g:gift(n)},...(mark?[{src:`${d.length} gifts this month`,g:mark}]:[])];}
-  const all={};for(const r of got){rewards.add(r.src,r.g);for(const k in r.g)all[k]=(all[k]||0)+r.g[k];}rewards.reveal(all,'Daily gift','It is in your inbox');renderMenus();}
-function shotPay(g){const{gems:n=0,...rest}=g;if(cloud.on&&n){rewards.add('Gravity Shot',rest);cloud.shot(n).catch(()=>{});}else rewards.add('Gravity Shot',g);}
-const shot=makeShot({canvas:$('shotC'),store,today:()=>cloud.day(),flush:shotPay,finish(g){if(screenId!=='shot')return;if(!Object.keys(g).length){setScreen('home');pop2('No prize today. New probes tomorrow');return;}shotPay(g);rewards.reveal(g,'Gravity Shot','It is in your inbox',()=>{if(screenId==='shot')setScreen('home');});},pos:e=>{const z=+$('menus').style.zoom||1;return{x:cx(e)/z,y:cy(e)/z};},view:()=>{const z=+$('menus').style.zoom||1;return[VW/z,VH/z];},
+let dayWas='';setInterval(()=>{const d=cloud.day();if(d!==dayWas){const first=!dayWas;dayWas=d;if(!first)cloud.sync();}if(screenId==='daily')dayClock();if(screenId==='shopS'&&$('offT'))$('offT').textContent=hms(cloud.left());},1000);
+async function claimDay(){const c=calNow();if(c.claimed||paying)return;snd.init();$('claim').disabled=true;const r=await did('claim');if(r){rewards.reveal(r.got,'Daily gift','It is in your inbox');renderMenus();}}
+const shot=makeShot({canvas:$('shotC'),used:()=>P().shot.day===cloud.day()?P().shot.n:0,hit:h=>cloud.act('shot',{hits:[h]}).then(q=>q.got),today:()=>cloud.day(),finish(g){if(screenId!=='shot')return;if(!Object.keys(g).length){setScreen('home');pop2('No prize today. New probes tomorrow');return;}rewards.reveal(g,'Gravity Shot','It is in your inbox',()=>{if(screenId==='shot')setScreen('home');});},pos:e=>{const z=+$('menus').style.zoom||1;return{x:cx(e)/z,y:cy(e)/z};},view:()=>{const z=+$('menus').style.zoom||1;return[VW/z,VH/z];},
   note(msg,left){$('shotN').textContent=left?`${left} left`:'No probes left';$('shotH').textContent=left?'Pull the probe back and let go. Gravity bends its path.':'Come back tomorrow for three more.';if(msg){snd.play(msg.includes('!')?'gift':'denied');renderMenus();}}});
 // ---- the shop ----
-let shTab='gems';
-function renderShop(){document.querySelectorAll('[data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===shTab));$('shBox').innerHTML=shopView({tab:shTab,cloud,flame,busy:paying,has:hasItem});}
-async function buyGood(k){const G=GOODS[k];if(gemsNow()<G.cost){pop2('Not enough diamonds');no();shTab='gems';return renderShop();}if(!await ask('Exchange?',`${giftIcons({[G.credits?'credits':'parts']:G.credits||G.parts})} ${icon('next')} ${icon('gem')} ${G.cost}`.replace(/^(.*) (<svg.*?<\/svg>) (.*)$/,'$3 $2 $1'),'Exchange'))return;const p=pay(k);renderShop();if(await p){snd.play('buy');rewards.reveal({credits:G.credits,parts:G.parts},'Done','');}renderMenus();renderShop();}
-async function wearFlame(k){const id='flame:'+k;if(k!=='blue'&&!hasItem(id)){if(gemsNow()<GOODS[id].cost){pop2('Not enough diamonds');return no();}if(!await ask('Buy this flame?',`${FLAMES[k].name}: ${icon('gem')} ${GOODS[id].cost}`,'Buy'))return;const p=pay(id);renderShop();if(!await p)return renderShop();snd.play('buy');}
+let shTab='today';
+function renderShop(){document.querySelector('[data-sh=ships]').style.display=OPEN.ships?'none':'';document.querySelectorAll('[data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===shTab));$('shBox').innerHTML=shopView({tab:shTab,cloud,day:cloud.day(),left:hms(cloud.left()),flame,busy:paying,has:hasItem,ships:SHIPS});}
+function renderPass(){const old=document.querySelector('.lvs')?.scrollLeft,v=passView(P(),cloud.day(),paying,price('pass'),cloud.money(price('pass')));$('passT').textContent=v.head;$('passBox').innerHTML=v.html;const l=document.querySelector('.lvs');l.scrollLeft=old??Math.max(0,(v.level-2)*92);}
+async function buyPass(){const r=await buyAsk('pass','Season pass','Opens the second row until the end of the month:');if(!r)return;snd.play('buy');rewards.reveal({},'The pass is yours','Its rewards are in your inbox');if(r.items&&r.items.length)pop2('From the season pass: '+itemName(r.items[0]));renderPass();}
+async function buyGood(k){const G=GOODS[k];if(await buyAsk(k,'Exchange?',giftIcons({[G.credits?'credits':'parts']:G.credits||G.parts})+' '+icon('back'))){snd.play('buy');rewards.reveal({credits:G.credits,parts:G.parts},'Done','');}renderMenus();renderShop();}
+async function buyLook(id){const [t,k]=id.split(':');if(hasItem(id)){if(t==='flame')return wearFlame(k);gTab='paint';tryPaint=k;mountShip(shipType,k);renderUpg();return setScreen('garage');}if(t==='flame')return wearFlame(k);if(await buyAsk(id,'Buy this paint?',PAINTS[k].name+':')){snd.play('buy');pop2('The paint waits in the garage');}renderShop();}
+async function wearFlame(k){const id='flame:'+k;if(k!=='blue'&&!hasItem(id)){if(FLAMES[k].pass)return openPass();if(!await buyAsk(id,'Buy this flame?',FLAMES[k].name+':'))return renderShop();snd.play('buy');}
   flame=k;store.set('flame',k);mountShip(shipType);renderMenus();renderShop();}
-async function buyPack(sku){if(paying)return;paying=true;renderShop();try{await cloud.buy(sku);}catch(e){pop2(cloud.why(e.message));}finally{paying=false;renderShop();}}
-function renderRsel(){$('rRate').innerHTML=cloud.on?leagueBadge(cloud.me.rating)+cloud.me.rating:cloud.has?'':'Soon';}
+async function buyPack(sku){if(paying)return;paying=true;renderShop();let g=null;try{g=await cloud.buy(sku);}catch(e){pop2(cloud.why(e.message));}finally{paying=false;renderShop();}if(g){snd.play('buy');rewards.reveal(g,'Thank you!',sku==='card_30'?'The first 15 diamonds are in your inbox':'');if(sku==='card_30')cloud.sync();}}
+const openPass=()=>{renderPass();setScreen('passS');};
+function renderRsel(){$('rRate').innerHTML=cloud.on?leagueBadge(cloud.rating)+cloud.rating:cloud.has?'':'Soon';}
 // ---- the account, in Settings ----
-const acc={show:false,saved:false};
+const acc={};
 async function account(id){try{
     if(id==='privacy')return void window.open(PRIVACY,'_blank','noopener');
-    if(id==='show')acc.show=!acc.show;
-    else if(id==='sync')await cloud.sync();else if(id==='fresh')await cloud.fresh();
-    else if(id==='save'){await cloud.save(2);acc.saved=true;setTimeout(()=>{acc.saved=false;options.render();},2500);}
-    else if(id==='restore'){const c=$('acCode').value;if(c.replace(/[^a-z0-9]/gi,'').length<16)return pop2('The code has 16 signs');if(!await ask('Bring back this account?',cloud.on?'The account that is on this device now stays only under its own recovery code.':'The old device will be signed out.','Restore'))return;await cloud.restore(c);location.reload();return;}
-    else if(id==='delete'){if(!await ask('Delete the account?','Diamonds, rating, purchases and the saved copy are erased at once. Nobody can bring them back.','Delete'))return;await cloud.erase();acc.show=false;}
+    if(id==='door'){location.reload();return;}
+    if(id==='out'){if(!await ask('Sign out?','Ships, diamonds and progress stay with your account. Sign in with the same address to go on.','Sign out'))return;await cloud.out();return;}
+    if(id==='delete'){if(!await ask('Delete the account?','Diamonds, ships, rating, purchases and progress are erased at once. Nobody can bring them back.','Delete'))return;await cloud.erase();location.reload();return;}
   }catch(e){pop2(cloud.why(e.message));}options.render();}
 // ---- the "?" ----
 let cxTab='ships',cxId='scout';
@@ -883,16 +911,17 @@ const starRow=n=>`<span class="stars">${[1,2,3].map(i=>icon('star',i<=n?'on':'')
 function shipStats(t,small){const a=stats(t),row=(i,n,key,v,max,txt)=>`${icon(i)}<span class="bar" role="img" aria-label="${n} ${txt}, limit ${at(t,key,5).toFixed(1)}"><s style="width:${at(t,key,5)/max*100}%"></s><u style="width:${v/max*100}%"></u><i style="width:${at(t,key,0)/max*100}%"></i></span><span>${txt}</span>`;
   return `<div class="sn">${row('engine','Speed','speed',a.speed,1.5,km(a.speed)+' km/s')}${row('turn','Turning','turn',a.handle,1.65,Math.round(a.handle*100))}${row('cannon','Firepower','power',a.power,26,a.power.toFixed(0)+'/s')}${row('hull','Hull','hull',a.hp,250,a.hp)}${row('shield','Shield','shield',a.shield,105,a.shield)}</div>
   <div class="sc3"><span aria-label="Rockets ${a.missiles}">${icon('rack')}${a.missiles}</span><span aria-label="Cargo slots ${a.cargo}">${icon('cargo')}${a.cargo}</span><span aria-label="Seats ${a.seats}">${icon('seats')}${a.seats}</span></div>`;}
-let gTab='upg',tryPaint=null;const wallet=()=>{for(const [c,v] of [['credits',credits],['gemsN',gemsNow()],['partsN',parts]])document.querySelectorAll('.'+c).forEach(e=>e.textContent=v.toLocaleString());};
-const paintNow=()=>paintOf[shipType]||'classic',hasPaint=k=>!PAINTS[k].gem||hasItem('paint:'+k);
-function renderPaint(){const cur=tryPaint||paintNow();$('paints').innerHTML=Object.entries(PAINTS).filter(([,q])=>!q.hide).map(([k,q])=>`<button class="pt${k===cur?' on':''}" data-paint="${k}"><i style="background:linear-gradient(115deg,${q.sw[0]} 52%,${q.sw[1]} 52% 82%,${q.sw[2]} 82%)"></i><b>${q.name}</b><small>${k===paintNow()?'On the ship':hasPaint(k)?'Yours':icon('gem')+q.gem}</small></button>`).join('')+
-  `<div class="ptb">${cur===paintNow()?`<p>${PAINTS[cur].name} is on your ${SHIPS[shipType].name}.</p>`:hasPaint(cur)?`<button class="go" data-wear="${cur}">Paint the ship</button>`:gemsNow()>=PAINTS[cur].gem?`<button class="go" data-wear="${cur}">Buy for ${PAINTS[cur].gem} diamonds</button>`:`<button class="ghost" data-go="shop">${icon('gem')}You need ${PAINTS[cur].gem-gemsNow()} more diamonds</button>`}</div>`;}
+let gTab='upg',tryPaint=null;const wallet=()=>{for(const [c,v] of [['credits',credits],['gemsN',gems],['partsN',parts]])document.querySelectorAll('.'+c).forEach(e=>e.textContent=v.toLocaleString());};
+const paintNow=()=>paintOf[shipType]||'classic',hasPaint=k=>!PAINTS[k].gem||hasItem('paint:'+k),paintCost=k=>price('paint:'+k);
+function renderPaint(){const cur=tryPaint||paintNow();$('paints').innerHTML=Object.entries(PAINTS).filter(([,q])=>!q.hide).map(([k,q])=>`<button class="pt${k===cur?' on':''}" data-paint="${k}"><i style="background:linear-gradient(115deg,${q.sw[0]} 52%,${q.sw[1]} 52% 82%,${q.sw[2]} 82%)"></i><b>${q.name}</b><small>${k===paintNow()?'On the ship':hasPaint(k)?'Yours':q.pass?'Season pass':icon('gem')+paintCost(k)}</small></button>`).join('')+
+  `<div class="ptb">${cur===paintNow()?`<p>${PAINTS[cur].name} is on your ${SHIPS[shipType].name}.</p>`:hasPaint(cur)?`<button class="go" data-wear="${cur}">Paint the ship</button>`:PAINTS[cur].pass?`<button class="go" data-go="pass">${icon('league')}Season pass</button>`:gems>=paintCost(cur)?`<button class="go" data-wear="${cur}">Buy for ${paintCost(cur)} diamonds</button>`:`<button class="ghost" data-go="shop">${icon('gem')}You need ${paintCost(cur)-gems} more diamonds</button>`}</div>`;}
 function renderUpg(){$('gTitle').textContent=SHIPS[shipType].name;wallet();renderPaint();
   $('upg').classList.toggle('off',gTab!=='upg');$('paints').classList.toggle('off',gTab!=='paint');$('gStat').classList.toggle('off',gTab!=='upg');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===gTab));$('partB').classList.toggle('on',usePart&&parts>0);$('partB').disabled=!parts;
-  $('upg').innerHTML=UPG.map(([id,name,key,f=v=>v])=>{const L=lvl(shipType,id),c=UPG_COST[L],part=usePart&&parts>0,no=L>=5||!part&&credits<c,t=shipType,now=key?f(at(t,key,L)):Math.round(SHIPS[t].warpTime*(1-.08*L))+' s',nx=key?f(at(t,key,Math.min(5,L+1))):Math.round(SHIPS[t].warpTime*(1-.08*Math.min(5,L+1)))+' s';return `<button class="ur${no?'':' can'}" data-buy="${id}" ${no?'disabled':''}>${icon(id)}<b>${name}</b><small>${now}${L<5&&nx!==now?` <em>→ ${nx}</em>`:''}</small><span class="pips">${[0,1,2,3,4].map(i=>`<i class="${i<L?'on':''}"></i>`).join('')}</span><strong>${L>=5?'Limit':part?'1 part':c.toLocaleString()}</strong></button>`;}).join('');
+  if(!hasItem('ship:'+shipType))$('upg').innerHTML=`<div class="lk">${icon('lock')}<h3>${SHIPS[shipType].name} is not yours yet</h3><p>Upgrades are for the ships you own.</p>${shipBuy(shipType)}</div>`;else $('upg').innerHTML=UPG.map(([id,name,key,f=v=>v])=>{const L=lvl(shipType,id),c=UPG_COST[L],part=usePart&&parts>0,no=L>=5||!part&&credits<c,t=shipType,now=key?f(at(t,key,L)):Math.round(SHIPS[t].warpTime*(1-.08*L))+' s',nx=key?f(at(t,key,Math.min(5,L+1))):Math.round(SHIPS[t].warpTime*(1-.08*Math.min(5,L+1)))+' s';return `<button class="ur${no?'':' can'}" data-buy="${id}" ${no?'disabled':''}>${icon(id)}<b>${name}</b><small>${now}${L<5&&nx!==now?` <em>→ ${nx}</em>`:''}</small><span class="pips">${[0,1,2,3,4].map(i=>`<i class="${i<L?'on':''}"></i>`).join('')}</span><strong>${L>=5?'Limit':part?'1 part':c.toLocaleString()}</strong></button>`;}).join('');
   $('gStat').innerHTML=shipStats(shipType);}
 const skillRow=t=>`<div class="sk" style="--k:${SKILLS[t].color}">${icon(SKILLS[t].id)}<b>${SKILLS[t].name}</b></div><div class="sk">${icon('missile')}<b>${ROCKETS[t].name}</b></div>`;
-function renderShip(){const s=SHIPS[shipType];$('shipCard').innerHTML=`<h2>${s.name}</h2>${shipStats(shipType)}${skillRow(shipType)}<button class="ghost" data-go="garage">${icon('garage')}Upgrade</button>`;}
+const shipBuy=t=>{const id='ship:'+t,c=price(id),was=GOODS[id].cost,cash=cloud.money(c);return `<button class="go shb" data-offer="${t}">${icon('gem')}${c<was?`<s>${was.toLocaleString()}</s>`:''}${c.toLocaleString()}${cash?`<small data-raw>${cash}</small>`:''}</button>`;};
+function renderShip(){const s=SHIPS[shipType],mine=hasItem('ship:'+shipType),free=!mine&&canFly();$('shipCard').classList.toggle('lkd',!mine);$('shipCard').innerHTML=`<h2>${mine?'':icon('lock')}${s.name}</h2>${free?'<span class="fr">Free to fly today</span>':''}${shipStats(shipType)}${skillRow(shipType)}${mine?`<button class="ghost" data-go="garage">${icon('garage')}Upgrade</button>`:shipBuy(shipType)}`;}
 // ---- star map ----
 let dest=null,load='food';
 function renderGalaxy(){const st=stats(shipType);if(!dest||dest===loc)dest=ROUTES.find(r=>r[0]===loc||r[1]===loc).slice(0,2).find(p=>p!==loc);
@@ -908,33 +937,36 @@ function renderMenus(){renderDif();
   renderUpg();renderShip();renderGalaxy();document.querySelectorAll('.starsN').forEach(e=>e.textContent=total()+' / '+MISSIONS.length*3);
   const cleared=MISSIONS.filter(m=>mstars(m.id)).length;$('mProg').textContent=cleared+' of '+MISSIONS.length+' complete';
   const ids=Object.keys(MAPS),pages=Math.ceil(ids.length/3);mPage=clamp(mPage,0,pages-1);$('mPg').textContent=`${mPage+1} / ${pages}`;$('mPrev').disabled=!mPage;$('mNext').disabled=mPage===pages-1;
-  $('mGrid').innerHTML=ids.slice(mPage*3,mPage*3+3).map(k=>`<div class="col"><h3 style="background-image:url(assets/th/sky_${k}.jpg)">${MAPS[k].name}</h3>${MISSIONS.map((m,i)=>m.map!==k?'':open(i)?`<button class="mc${mstars(m.id)?'':' new'}" data-m="${i}">${icon(m.type)}<b>${m.name}</b>${starRow(mstars(m.id))}</button>`:`<button class="mc lock" disabled>${icon('lock')}<b>${m.name}</b>${starRow(0)}</button>`).join('')}</div>`).join('');
+  $('mGrid').innerHTML=ids.slice(mPage*3,mPage*3+3).map(k=>`<div class="col"><h3 style="background-image:url(assets/th/sky_${k}.jpg)">${shutMap(k)?icon('lock'):''}${MAPS[k].name}</h3>${shutMap(k)?`<button class="mc new" data-map-buy="${k}">${icon('lock')}<b>Open the map</b></button>`:''}${MISSIONS.map((m,i)=>m.map!==k?'':open(i)&&!shutMap(k)?`<button class="mc${mstars(m.id)?'':' new'}" data-m="${i}">${icon(m.type)}<b>${m.name}</b>${starRow(mstars(m.id))}</button>`:`<button class="mc lock" disabled>${icon('lock')}<b>${m.name}</b>${starRow(0)}</button>`).join('')}</div>`).join('');
   $('bGrid').innerHTML=BATTLES.map((m,i)=>`<button class="sc bt" data-b="${i}" style="--im:url(${new URL(`assets/th/battle_${m.type}.jpg`,document.baseURI).href})"><b>${icon(m.type)}${m.type==='defend'?'Defend':'Attack'}</b><span>${m.type==='defend'?'Protect the citadel of '+PLANETS[m.to]+' from five waves':'Break the shield and bring down the pirate fortress'}</span>${starRow(mstars(m.id))}</button>`).join('');
   $('secT').textContent=pick==='race'?'Race against bots':'Endless';$('sectors').querySelector('header .sq').dataset.go=pick==='race'?'rsel':'home';renderRsel();
-  $('sGrid').innerHTML=Object.entries(MAPS).map(([k,m])=>{const b=pick==='race'?raceBest[k]&&'Best place '+raceBest[k]:best[shipType+'/'+k]&&'Best '+best[shipType+'/'+k].toLocaleString();return `<button class="sc" data-map="${k}" style="--im:url(${new URL(`assets/th/sky_${k}.jpg`,document.baseURI).href})"><b>${m.name}</b>${b?`<em>${b}</em>`:''}</button>`;}).join('');
+  $('sGrid').innerHTML=Object.entries(MAPS).map(([k,m])=>{const b=pick==='race'?raceBest[k]&&'Best place '+raceBest[k]:best[shipType+'/'+k]&&'Best '+best[shipType+'/'+k].toLocaleString();const cut=shutMap(k);return `<button class="sc${cut?' cut':''}" data-map="${k}" style="--im:url(${new URL(`assets/th/sky_${k}.jpg`,document.baseURI).href})"><b>${cut?icon('lock'):''}${m.name}</b>${cut?`<em>${icon('credit')}${GOODS['map:'+k].coins.toLocaleString()} ${icon('gem')}${price('map:'+k)}</em>`:b?`<em>${b}</em>`:''}</button>`;}).join('');
   renderDaily();badge();
   showMeter();}
 function showBrief(m){briefM=m;const n=mstars(m.id);$('briefBox').innerHTML=`<div class="bh">${icon(m.type)}<div><h2>${m.name}</h2><span>${GOAL[m.type](m)}${m.time?' in '+mmss(m.time):''}</span></div></div>${m.from?`<div class="route"><i class="pl ${m.from}"></i>${PLANETS[m.from]}<u></u>${PLANETS[m.to]}<i class="pl ${m.to}"></i></div>`:''}<p>${m.text}</p>${m.type==='deliver'&&m.load?`<p class="cg">${icon(LOADS[m.load].icon)}${CARGO[m.load].rule}</p>`:''}
   <div class="cd"><div class="crit">${[m.siege?'Win the battle':'Complete the mission',STAR2(m),STAR3[m.type]].map((t,i)=>`<div class="${n>i?'on':''}">${icon('star')}${t}</div>`).join('')}</div><div class="dfr"><span>Difficulty</span><div class="seg dif"></div></div></div><div class="btns"><button class="go" data-fly>${icon('play')}Launch · <span id="briefPay">${Math.round(m.pay*DIFF[diff].pay)}</span> credits</button><button class="ghost" data-go="${m.siege?'battles':'missions'}">${icon('back')}Back</button></div>`;renderDif();setScreen('brief');}
 function swapShip(d){tryPaint=null;const k=Object.keys(SHIPS);shipType=k[(k.indexOf(shipType)+d+k.length)%k.length];store.set('ship',shipType);mountShip(shipType);renderMenus();}
-async function wearPaint(k){const t=shipType;if(!hasPaint(k)){if(!await ask('Buy this paint?',`${PAINTS[k].name}: ${icon('gem')} ${PAINTS[k].gem}`,'Buy')||!await pay('paint:'+k))return;}paintOf[t]=k;store.set('paint',paintOf);tryPaint=null;if(shipType===t){mountShip(t);flashAt(shipRoot.position,6,PAINTS[k].sw[0]);}snd.play('buy');renderMenus();}
+async function wearPaint(k){const t=shipType;if(!hasPaint(k)){if(PAINTS[k].pass)return openPass();if(!await buyAsk('paint:'+k,'Buy this paint?',PAINTS[k].name+':'))return;}paintOf[t]=k;store.set('paint',paintOf);tryPaint=null;if(shipType===t){mountShip(t);flashAt(shipRoot.position,6,PAINTS[k].sw[0]);}snd.play('buy');renderMenus();}
 $('menus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.play)hear(b);
   else if(d.take)rewards.take(+d.take);
   else if(b.id==='inAll')rewards.takeAll();
   else if(d.on)onlineClick(d);
   else if('leave' in d){if(net&&net.on)net.leave();else{if(net&&net.busy)net.leave();setScreen('rsel');renderRsel();}}
-  else if(d.race){if(net&&net.busy)net.leave();if(d.race==='bots'){pick='race';renderMenus();setScreen('sectors');}else{if(net&&!net.on)net.error='';onMode=d.race==='online'?'rated':'friends';setScreen('online');renderOnline();if(cloud.has&&!cloud.up)cloud.sync();if(onMode==='rated')loadTop();}}
+  else if(d.race){if(net&&net.busy)net.leave();if(d.race==='bots'){pick='race';renderMenus();setScreen('sectors');}else{if(net&&!net.on)net.error='';onMode=d.race==='online'?'rated':'friends';setScreen('online');renderOnline();if(onMode==='rated')loadTop();}}
   else if(d.sh){shTab=d.sh;renderShop();}
   else if(d.pack)buyPack(d.pack);
   else if(d.good)buyGood(d.good);
+  else if(d.ship||d.offer){const t=d.ship||d.offer;if(hasItem('ship:'+t)){shipType=t;store.set('ship',t);mountShip(t);renderMenus();setScreen('home');}else offerShip(t);}
+  else if(d.look)buyLook(d.look);
+  else if('pass' in d)buyPass();
   else if(d.flame)wearFlame(d.flame);
   else if('paints' in d){gTab='paint';tryPaint=null;renderUpg();setScreen('garage');}
   else if(d.report)report(d.report);
   else if(d.dif){options.set('diff',d.dif);const n=$('briefPay');if(n&&briefM)n.textContent=Math.round(briefM.pay*DIFF[diff].pay);}
-  else if('train' in d){store.get('tut',null)==null&&store.set('tut',false);go({mode:'train',map:'abyss'});}
-  else if('skip' in d){store.set('tut',false);setScreen('home');}
-  else if(d.go){if(d.go==='galaxy')renderGalaxy();if(d.go==='garage'){tryPaint=null;renderUpg();}if(d.go==='shot')shot.open();if(d.go==='sounds')openSounds();if(d.go==='inbox')rewards.render();if(d.go==='shop'){shTab='gems';renderShop();}if(d.go==='daily')renderDaily();if(d.go==='settings')openSettings();else setScreen(d.go==='shop'?'shopS':d.go);if(d.go==='online')renderOnline();}
+  else if('train' in d){go({mode:'train',map:'abyss'});}
+  else if('skip' in d){did('skip');setScreen('home');}
+  else if(d.go){if(d.go==='galaxy')renderGalaxy();if(d.go==='garage'){tryPaint=null;renderUpg();}if(d.go==='shot')shot.open();if(d.go==='sounds')openSounds();if(d.go==='inbox')rewards.render();if(d.go==='shop'){shTab=b.classList.contains('chip')||b.closest('.ptb')?'gems':'today';renderShop();}if(d.go==='pass')return openPass();if(d.go==='daily')renderDaily();if(d.go==='settings')openSettings();else setScreen(d.go==='shop'?'shopS':d.go);if(d.go==='online')renderOnline();}
   else if(d.ask){const now=d.ask==='ships'?shipType:d.ask==='planets'?dest||loc:mapKey;openCodex(d.ask,now);}
   else if(d.cx){cxTab=d.cx;cxId=d.cx==='ships'?shipType:d.cx==='planets'?loc:mapKey;renderCodex();}
   else if(d.cid){cxId=d.cid;renderCodex();}
@@ -953,16 +985,17 @@ $('menus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.mode==='mission'){const nx=MISSIONS.find(m=>!mstars(m.id));if(nx){mPage=Object.keys(MAPS).indexOf(nx.map)/3|0;renderMenus();}setScreen('missions');}
   else if(d.mode==='race'){renderRsel();setScreen('rsel');}
   else if(d.mode){pick=d.mode;renderMenus();setScreen('sectors');}
+  else if(d.mapBuy)offerMap(d.mapBuy);
   else if(d.map)go({mode:pick,map:d.map});
   else if(d.m)showBrief(MISSIONS[d.m]);
   else if('fly' in d)go({mode:'mission',m:briefM});
-  else if(d.buy){buy(d.buy);mountShip(shipType);flashAt(shipRoot.position,5,0x9fe0ff);renderMenus();}});
+  else if(d.buy)buy(d.buy);});
 // on press, not on click: some browsers drop the click that comes right after a drag
 $('btnEd').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.lay)lay={name:d.lay,size:lay.size};else if(d.size)lay.size=clamp(lay.size+d.size*.1,.7,1.5);else return;saveLay();});
 $('prev').onclick=()=>swapShip(-1);$('nextS').onclick=()=>swapShip(1);
 $('claim').onclick=claimDay;
 // every button of the menus answers with a small sound of its own kind; the ones that already ring for a purchase stay out of it
-$('menus').addEventListener('pointerup',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.disabled)return no();if(d.buy||d.wear||d.good||d.play||b.id==='claim')return;
+$('menus').addEventListener('pointerup',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.disabled)return no();if(d.buy||d.wear||d.good||d.play||d.pack||d.offer||b.id==='claim')return;
   snd.play(b.id==='prev'||b.id==='nextS'?'ship':b.id==='back'||b.id==='quit'||'cxOut' in d||d.go==='home'?'back':d.pg?'slide':d.tab||d.cx||d.cid||b.closest('#settings')&&!d.act||d.paint||d.planet||d.load||'part' in d||d.lay||d.size||d.dif?'tab':'click');});
 async function fullScreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape');}}catch(e){}setTimeout(layout,300);}
 // ---- settings: what each of them does ----
@@ -984,14 +1017,14 @@ function applyOption(k,v){
   else if(k==='sound')snd.set(v,opt.vAmb>0);
   else if(/^v[A-Z]/.test(k)){snd.mix({main:opt.vMain/100,fx:opt.vFx/100,mus:opt.vMus/100,amb:opt.vAmb/100,ui:opt.vUi/100});if(k==='vAmb'&&snd.amb!==v>0)snd.set(snd.on,v>0);if(k==='vMus'&&snd.music!==v>0)snd.setMusic(v>0);}}
 function optionDone(id){
-  if(id==='train'){store.set('tut',store.get('tut',null)||false);go({mode:'train',map:'abyss'});}
+  if(id==='train'){go({mode:'train',map:'abyss'});}
   else if(id==='btnEd')setScreen('btnEd');
   else if(id==='sounds'){openSounds();setScreen('sounds');}
   else if(id==='fs')fullScreen();
   else if(id==='vFx'||id==='vMain')snd.play('boom',{v:.8});
   else if(id.startsWith('acc:'))account(id.slice(4));
   else if(id==='reset'){lay={name:'split',size:1};saveLay();}
-  else if(id==='erase'){try{for(const k of Object.keys(localStorage))if(k.startsWith('sg-')&&!['sg-opt','sg-lay','sg-acct','sg-me','sg-mailSeen','sg-shotOwe','sg-shot','sg-cal'].includes(k))localStorage.removeItem(k);}catch(e){}location.reload();}}
+  else if(id==='erase'){try{for(const k of Object.keys(localStorage))if(k.startsWith('sg-')&&!['sg-opt','sg-lay'].includes(k))localStorage.removeItem(k);}catch(e){}location.reload();}}
 const openSettings=()=>{setScreen('settings');options.open($('settings'),state.mode==='pause');};
 $('setBack').onclick=()=>setScreen(state.mode==='pause'?'paused':'home');$('pSet').onclick=openSettings;options.bind($('settings'));
 function showKeys(){for(const [id,k] of Object.entries({bBrake:'KeyX',bBoost:'Space',bFire:'KeyF',bMissile:'KeyQ',bSpike:'KeyE',bWarp:'KeyR',bSprint:'ShiftLeft',bMine:'KeyC'}))$(id).querySelector('kbd').textContent=options.label(k);['KeyW','KeyA','KeyS','KeyD'].forEach((k,i)=>$('keys').querySelectorAll('kbd')[i].textContent=options.label(k));}
@@ -1007,7 +1040,7 @@ addEventListener('pointermove',e=>{if(spin.id!==e.pointerId)return;const dx=cx(e
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(spin.id!==e.pointerId)return;spin.id=null;spin.idle=0;if(performance.now()-spin.t>90)spin.vy=0;});
 
 // ---- the back button of the phone or the browser: one step back inside the game, never straight out of it ----
-function goBack(){if(askEnd){askEnd(false);return true;}const R=$('reveal');if(R.classList.contains('on')){R.dispatchEvent(new PointerEvent('pointerdown'));return true;}if(busy)return true;
+function goBack(){if(askEnd){askEnd(false);return true;}if(!$('gate').classList.contains('hide')){if(door.step==='code'){door.step='mail';gate();return true;}return false;}const R=$('reveal');if(R.classList.contains('on')){R.dispatchEvent(new PointerEvent('pointerdown'));return true;}if(busy)return true;
   if(screenId==='revive'){noRevive();return true;}if(screenId===null){pauseGame();return true;}if(screenId==='paused'){resumeGame();return true;}if(screenId==='home')return false;
   const S=$(screenId),b=screenId==='over'?$('back'):S.querySelector('[data-skip],header .sq,.ghost[data-go]')||S.querySelector('.go[data-go]');if(b)b.click();return true;}
 {let armed=false,out=0;const arm=()=>{if(!armed){armed=true;try{history.pushState({sg:1},'');}catch(e){}}};addEventListener('pointerup',arm);addEventListener('popstate',()=>{if(!armed)return;armed=false;if(goBack())arm();else{pop2('Press back again to leave');clearTimeout(out);out=setTimeout(arm,2600);}});}
@@ -1242,6 +1275,9 @@ addEventListener('resize',layout);addEventListener('orientationchange',()=>setTi
 applyLay();layout();
 for(const k of['bloom','bright','fxs','btnA','aim','binds','vMain'])applyOption(k,opt[k]);
 mountShip(shipType);
-Promise.all([loadMaps(),modelsReady]).then(()=>{if(!MAPS[mapKey])mapKey=Object.keys(MAPS)[0];renderMenus();cloud.sync();cloud.clock();return enterMap();}).then(()=>{if(store.get('tut',null)==null&&!Object.keys(log).length&&state.mode==='menu')setScreen('hello');{const c=cleanCode(new URLSearchParams(location.search).get('room'));if(c.length===5){onMode='friends';setScreen('online');renderOnline();$('onCode').value=c;}}$('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),400);});
-window.__sg={getNet,LANG,setLang,tr,options,opt,gp,steer,get cfg(){return cfg;},cloud,rewards,get rating(){return cloud.on?cloud.me.rating:1000;},get flame(){return flame;},get equal(){return equal;},goBack,pay,ask,get gems(){return gemsNow();},get credits(){return credits;},siege,boss,track,bend,draw,tutor,raceTick,zoneJump,doMine,DIFF,get mapKey(){return mapKey;},get busy(){return busy;},set diff(v){diff=v;},BATTLES,snd,beds,doSpike,doWarp,doBoost,doBrake,fire,collide,foeOn,conclude,warmAll,act,holes,works,stats,batches,spin,get dyn(){return dyn;},fx,foes,shot,ORBIT,explode,shipHit,hurt,doMissile,setScreen,openCodex,give,missiles,PAINTS,go,land,decor,race,planet,MISSIONS,state,start,step,rocks,picks,camera,rig,scene,composer,renderer,onPower,shipRoot,setMap:async k=>{mapKey=k;await enterMap();},setShip:k=>{shipType=k;mountShip(k);},SHIPS,MAPS,set:(s,m)=>{shipType=s;mapKey=m;}};
+mirror();
+Promise.all([loadMaps(),modelsReady]).then(async()=>{if(!MAPS[mapKey])mapKey=Object.keys(MAPS)[0];const e=await cloud.back();if(e)door.msg=cloud.why(e);renderMenus();const s=cloud.sync();cloud.clock();await enterMap();await Promise.race([s,wait(8000)]);doorWas=doorWas||'-';mirror();mountShip(shipType);renderMenus();gate();
+  if(!P().tut&&!Object.keys(log).length&&state.mode==='menu'&&cloud.block!=='out')setScreen('hello');{const c=cleanCode(new URLSearchParams(location.search).get('room')||(cloud.block?'':store.get('room','')));if(c.length===5){store.set('room',cloud.block==='out'?c:'');onMode='friends';setScreen('online');renderOnline();$('onCode').value=c;}}
+  $('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),400);});
+window.__sg={getNet,LANG,setLang,tr,options,opt,gp,steer,get cfg(){return cfg;},cloud,rewards,get rating(){return cloud.rating;},get flame(){return flame;},get equal(){return equal;},goBack,buyIt,gate,offerShip,ask,get P(){return P();},get gems(){return gems;},get credits(){return credits;},siege,boss,track,bend,draw,tutor,raceTick,zoneJump,doMine,DIFF,get mapKey(){return mapKey;},get busy(){return busy;},set diff(v){diff=v;},BATTLES,snd,beds,doSpike,doWarp,doBoost,doBrake,fire,collide,foeOn,conclude,warmAll,act,holes,works,stats,batches,spin,get dyn(){return dyn;},fx,foes,shot,ORBIT,explode,shipHit,hurt,doMissile,setScreen,openCodex,give:g=>cloud.give(g),missiles,PAINTS,go,land,decor,race,planet,MISSIONS,state,start,step,rocks,picks,camera,rig,scene,composer,renderer,onPower,shipRoot,setMap:async k=>{mapKey=k;await enterMap();},setShip:k=>{shipType=k;mountShip(k);},SHIPS,MAPS,set:(s,m)=>{shipType=s;mapKey=m;}};
 requestAnimationFrame(tick);

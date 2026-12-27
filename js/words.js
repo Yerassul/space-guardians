@@ -930,4 +930,106 @@ Press back again to leave|Шығу үшін тағы бір рет басыңы�
 # days|# күн|# дней
 End the flight|Ұшуды аяқтау|Закончить полёт
 Got it|Түсінікті|Понятно
+Season pass|Маусым билеті|Сезонный пропуск
+Offers today|Бүгінгі ұсыныс|Скидки дня
+Five computer rivals. Credits, no rating.|Бес компьютер қарсылас. Монета бар, рейтинг жоқ.|Пять компьютерных соперников. Монеты без рейтинга.
+Finish # flights|# рет ұшып келіңіз|Завершите полётов: #
+Complete # missions|# тапсырма орындаңыз|Выполните миссий: #
+Make # deliveries|# жүк жеткізіңіз|Доставьте грузов: #
+Earn # stars in missions|Тапсырмаларда # жұлдыз алыңыз|Получите звёзд в миссиях: #
+Finish a race in the first three|Жарыста алғашқы үштікке кіріңіз|Войдите в тройку в гонке
+Destroy a boss in Endless|Шексіз ұшуда босс жойыңыз|Уничтожьте босса в бесконечном полёте
+Finish an online race|Онлайн жарысты аяқтаңыз|Завершите онлайн-гонку
+Not enough credits|Монета жетпейді|Не хватает монет
+The price has changed. Look again|Баға өзгерді. Қайта қараңыз|Цена изменилась. Посмотрите ещё раз
+This ship is not yours yet|Бұл кеме әлі сіздікі емес|Этот корабль ещё не ваш
+This flight was not counted|Бұл ұшу есепке алынбады|Этот полёт не засчитан
+The server did not accept this flight|Сервер бұл ұшуды қабылдамады|Сервер не принял этот полёт
+This is not an e-mail address|Бұл пошта мекенжайы емес|Это не адрес почты
+The code does not fit. Look again or ask for a new one|Код сәйкес келмеді. Қайта қараңыз немесе жаңа код сұраңыз|Код не подошёл. Проверьте или запросите новый
+Google did not confirm the sign-in. Try again|Google кіруді растамады. Қайта көріңіз|Google не подтвердил вход. Попробуйте снова
+Codes by e-mail are not open yet|Поштамен кіру әлі ашылмаған|Вход по почте ещё не открыт
+The letter could not be sent. Try again later|Хат жіберілмеді. Кейінірек көріңіз|Письмо не отправилось. Попробуйте позже
+No connection|Интернет жоқ|Нет связи
+The game works only with the internet: your ships and diamonds are kept on the server. It goes on by itself when the connection is back.|Ойын тек интернетпен істейді: кемелеріңіз бен алмаздарыңыз серверде сақталады. Байланыс қосылса, ойын өзі жалғасады.|Игра работает только с интернетом: корабли и алмазы хранятся на сервере. Когда связь вернётся, игра продолжится сама.
+A new version is out|Жаңа нұсқа шықты|Вышла новая версия
+Load it to go on. Nothing is lost.|Жалғастыру үшін соны жүктеңіз. Ештеңе жоғалмайды.|Загрузите её, чтобы продолжить. Ничего не пропадёт.
+Load the new version|Жаңа нұсқаны жүктеу|Загрузить новую версию
+The server saw flights that are not possible. Playing with this account is over.|Сервер мүмкін емес ұшуларды байқады. Бұл аккаунтпен ойнау тоқтатылды.|Сервер заметил невозможные полёты. Игра с этим аккаунтом закрыта.
+Another account|Басқа аккаунт|Другой аккаунт
+This is not the real game|Бұл нағыз ойын емес|Это не настоящая игра
+This copy was put on another site or changed. The server does not talk to it. Open the game from its own address.|Бұл көшірме басқа сайтқа қойылған немесе өзгертілген. Сервер оған жауап бермейді. Ойынды өз мекенжайынан ашыңыз.|Эта копия размещена на другом сайте или изменена. Сервер ей не отвечает. Откройте игру с её адреса.
+Code from the letter|Хаттағы код|Код из письма
+We sent six digits to|Алты санды мына поштаға жібердік:|Мы отправили шесть цифр на
+. Look in the spam folder too.|. Спам қалтасын да қараңыз.|. Загляните и в папку «Спам».
+Sign in|Кіру|Вход
+Continue with Google|Google арқылы кіру|Войти через Google
+or by e-mail|немесе поштамен|или по почте
+E-mail address|Пошта мекенжайы|Адрес почты
+Send the code|Код жіберу|Отправить код
+Send a new code|Жаңа код жіберу|Отправить новый код
+New code in # s|Жаңа код # с кейін|Новый код через # с
+Another address|Басқа пошта|Другой адрес
+The code has six digits|Код алты саннан тұрады|В коде шесть цифр
+Play the trial version|Сынақ нұсқаны ойнау|Играть в пробную версию
+This is the trial version. Signing in opens together with the server of the game.|Бұл сынақ нұсқа. Аккаунтпен кіру ойын сервері қосылғанда ашылады.|Это пробная версия. Вход откроется вместе с сервером игры.
+Your ships, diamonds and rating are kept with your account, on any device.|Кемелеріңіз, алмаздарыңыз бен рейтингіңіз аккаунтта сақталады, кез келген құрылғыдан ашылады.|Корабли, алмазы и рейтинг хранятся в аккаунте и доступны на любом устройстве.
+Season pass, level #|Маусым билеті, #-деңгей|Сезонный пропуск, уровень #
+Task of the day|Күн тапсырмасы|Задание дня
+All tasks of the day|Күннің барлық тапсырмасы|Все задания дня
+First rated race today|Бүгінгі алғашқы рейтинг жарысы|Первая рейтинговая гонка дня
+The prize arrives when the connection is back|Сыйлық байланыс қосылғанда келеді|Награда придёт, когда вернётся связь
+Task of the day done: {}|Күн тапсырмасы орындалды: {}|Задание дня выполнено: {}
+From the season pass: {}|Маусым билетінен: {}|Из сезонного пропуска: {}
+Every ship has the third level of all parts. Which ship you fly and how you fly decide the race.|Барлық кеменің бөлшектері үшінші деңгейде. Нәтижені кемеңіз бен шеберлігіңіз шешеді.|У всех кораблей детали третьего уровня. Исход решают ваш корабль и мастерство.
+First race of the day: +# diamond. The season ends in # days.|Күннің алғашқы жарысы: +# алмаз. Маусымның бітуіне # күн қалды.|Первая гонка дня: +# алмаз. До конца сезона дней: #.
+The ship is yours|Кеме енді сіздікі|Корабль ваш
+Level #|#-деңгей|Уровень #
+Opens the second row until the end of the month:|Ай соңына дейін екінші қатарды ашады:|Открывает второй ряд до конца месяца:
+The pass is yours|Билет сіздікі|Пропуск ваш
+Its rewards are in your inbox|Сыйлықтары поштаңызда|Его награды в вашей почте
+The first # diamonds are in your inbox|Алғашқы # алмаз поштаңызда|Первые # алмазов в вашей почте
+Sign out?|Аккаунттан шығасыз ба?|Выйти из аккаунта?
+Ships, diamonds and progress stay with your account. Sign in with the same address to go on.|Кемелер, алмаз бен прогресс аккаунтта қалады. Жалғастыру үшін сол поштамен кіріңіз.|Корабли, алмазы и прогресс останутся в аккаунте. Чтобы продолжить, войдите с тем же адресом.
+Sign out|Шығу|Выйти
+Everything stays with your account.|Бәрі аккаунтта қалады.|Всё останется в аккаунте.
+Diamonds, ships, rating, purchases and progress are erased at once. Nobody can bring them back.|Алмаз, кеме, рейтинг, сатып алулар мен прогресс бірден өшеді. Оларды ешкім қайтара алмайды.|Алмазы, корабли, рейтинг, покупки и прогресс сразу удаляются. Вернуть их не сможет никто.
+Diamonds, ships, rating and purchases are erased for ever.|Алмаз, кеме, рейтинг пен сатып алулар біржола өшеді.|Алмазы, корабли, рейтинг и покупки удаляются навсегда.
+{} is not yours yet|{} әлі сіздікі емес|{} ещё не ваш
+Upgrades are for the ships you own.|Тек өз кемеңізді жақсарта аласыз.|Улучшать можно только свои корабли.
+Aurora|Аврора|Аврора
+Plasma|Плазма|Плазма
+engine flame|қозғалтқыш оты|пламя двигателя
+paint for all ships|барлық кемеге бояу|краска для всех кораблей
+Ship of the week: # days left|Апта кемесі: # күн қалды|Корабль недели, осталось дней: #
+# levels of rewards, all of them shown before you pay|# деңгей сыйлық, бәрі алдын ала көрсетіледі|# уровней наград, все видны до оплаты
+Prices change in|Баға ауысуына қалды:|Цены сменятся через
+. Nothing here is random: you get what you see.|. Кездейсоқ ештеңе жоқ: не көрсеңіз, соны аласыз.|. Ничего случайного: что видите, то и получите.
+first purchase|алғашқы сатып алу|первая покупка
+×# once|×# бір рет|×# один раз
+Works until #-#-#|#-#-# дейін істейді|Действует до #-#-#
+Calendar, tasks of the day, Gravity Shot, online races|Күнтізбе, күн тапсырмалары, Гравитация, онлайн жарыс|Календарь, задания дня, Гравитация, онлайн-гонки
+Trial version: purchases cost nothing here and do not move to the real game.|Сынақ нұсқа: мұндағы сатып алу тегін және нағыз ойынға көшпейді.|Пробная версия: покупки здесь бесплатны и не перейдут в настоящую игру.
+Diamond packs open together with the store version of the game.|Алмаз жинақтары ойын дүкенге шыққанда ашылады.|Наборы алмазов откроются вместе с версией для магазина.
+A ship is bought once and stays yours. The Scout is free for everybody.|Кеме бір рет сатып алынады, сосын мәңгі сіздікі. Барлаушы бәріне тегін.|Корабль покупается один раз и остаётся вашим. Разведчик бесплатен для всех.
+Credits and parts upgrade your ships. In rated races every ship has the same level of parts.|Монета мен бөлшек кемені жақсартады. Рейтинг жарысында бәрінің бөлшегі бір деңгейде.|Монеты и детали улучшают корабли. В рейтинговых гонках уровень деталей у всех одинаков.
+# days left|# күн қалды|Осталось дней: #
+Tasks of the day|Күн тапсырмалары|Задания дня
+Each task: +# points. All three:|Әр тапсырма: +# ұпай. Үшеуі бірге:|Каждое задание: +# очков. Все три:
+All levels are open|Барлық деңгей ашық|Все уровни открыты
+Free|Тегін|Даром
+Pass|Билет|Пропуск
+The pass is yours. Rewards arrive in the inbox by themselves with every level.|Билет сіздікі. Әр деңгейде сыйлық поштаға өзі келеді.|Пропуск ваш. Награды за каждый уровень сами приходят в почту.
+The second row opens at once for all levels you have reached. Up to # diamonds of the price come back.|Екінші қатар жеткен деңгейіңізге дейін бірден ашылады. Бағасының # алмазға дейінгісі қайтады.|Второй ряд сразу откроется до вашего уровня. До # алмазов от цены вернётся.
+First page|Бірінші бет|Первая страница
+Trial version: your progress is kept on this device only. Accounts and rating open together with the server of the game.|Сынақ нұсқа: прогресс тек осы құрылғыда сақталады. Аккаунт пен рейтинг ойын сервері қосылғанда ашылады.|Пробная версия: прогресс хранится только на этом устройстве. Аккаунты и рейтинг откроются вместе с сервером игры.
+Free to fly today|Бүгін тегін ұшасыз|Сегодня летает бесплатно
+Get diamonds|Алмаз алу|Получить алмазы
+{} −#%|{} −#%|{} −#%
+Nine colours for the hull|Корпусқа тоғыз түс|Девять цветов корпуса
+The paint waits in the garage|Бояу гаражда күтіп тұр|Краска ждёт в гараже
+This map is not open yet|Бұл карта әлі ашылмаған|Эта карта ещё закрыта
+The map opens for good: missions, races and endless flights.|Карта біржола ашылады: миссия, жарыс және шексіз ұшу.|Карта открывается навсегда: миссии, гонки и бесконечные полёты.
+The map is open|Карта ашылды|Карта открыта
+Open the map|Картаны ашу|Открыть карту
 `;

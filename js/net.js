@@ -6,7 +6,7 @@
 // Everything that arrives comes from another device: numbers are checked, texts are cut and cleaned.
 import {cleanName,newRating} from './catalog.js';
 export {cleanName,newRating};
-const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PRE='space-guardians-',VERSION=2,MAX=6;
+const ABC='ABCDEFGHJKMNPQRSTUVWXYZ23456789',PRE='space-guardians-',VERSION=3,MAX=6;
 export const COLORS=['#5fd0ff','#ff7a4d','#ffd257','#8fe38a','#d59bff','#ff8fb8'];
 const num=(v,a,b,d=0)=>typeof v==='number'&&isFinite(v)?Math.max(a,Math.min(b,v)):d;
 export const cleanCode=s=>String(s??'').toUpperCase().replace(/[^A-Z0-9]/g,'').slice(0,5);
