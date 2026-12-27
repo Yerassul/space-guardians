@@ -1,16 +1,14 @@
-// Once a day: a gift (seven days, then again from the first) and Gravity Shot, three probes thrown past a black hole.
+// Once a day: Gravity Shot, three probes thrown past a black hole. (The calendar of gifts is in shop.js and catalog.js.)
 import {tr} from './lang.js';
 import {icon} from './icons.js';
-export const GIFTS=[{credits:300},{gems:3},{parts:1},{credits:700},{gems:5},{parts:2},{credits:1500,gems:10,parts:1}];
 const KIND={credits:['credit','credits'],gems:['gem','diamonds'],parts:['part','ship part']};
 export const giftText=g=>Object.entries(g).map(([k,n])=>`${n.toLocaleString()} ${k==='parts'&&n>1?'ship parts':KIND[k][1]}`).join(' + ');
 export const giftIcons=g=>Object.entries(g).map(([k,n])=>`<span class="gi">${icon(KIND[k][0])}${n.toLocaleString()}</span>`).join('');
-export const today=()=>{const d=new Date();return d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();};
-export function makeShot({canvas,store,flush,finish,note,pos,view}){ // pos(e): pointer in logical units; view(): [w, h]
+export function makeShot({canvas,store,flush,finish,note,pos,view,today}){ // today(): the date, changes at midnight; pos(e): pointer in logical units; view(): [w, h]
   const g=canvas.getContext('2d');let W=800,H=390,run=false,p=null,aim=null,t=0,last=0,trail=[],dust=[],stars=[],res='',resT=0;
   const left=()=>{const s=store.get('shot',{});return s.day===today()?s.left:3;},hole=()=>({x:W*.47,y:H*.52,r:Math.min(W,H)*.075}),start=()=>({x:W*.13,y:H*.66});
   const gate=()=>({x:W*.86,y:H*.5+Math.sin(t*.8)*H*.24}),R=[14,32,56];
-  const seed=()=>{const d=today().split('-').reduce((a,b)=>a*31+ +b,7);return i=>{const v=Math.sin(d*(i+1)*12.9898)*43758.5453;return v-Math.floor(v);};};
+  const seed=()=>{const d=today().split('-').map(Number).reduce((a,b)=>a*31+ +b,7);return i=>{const v=Math.sin(d*(i+1)*12.9898)*43758.5453;return v-Math.floor(v);};};
   const rocks=()=>{const q=seed();return[0,1,2].map(i=>({x:W*(.6+q(i)*.16),y:H*(.16+i*.31+q(i+5)*.08),r:11+q(i+9)*9}));};
   function resize(){[W,H]=view();const d=Math.min(2,devicePixelRatio||1);canvas.width=W*d;canvas.height=H*d;g.setTransform(d,0,0,d,0,0);stars=Array.from({length:130},()=>[Math.random()*W,Math.random()*H,Math.random()*1.5+.3]);}
   const accel=(x,y)=>{const h=hole(),dx=h.x-x,dy=h.y-y,d2=Math.max(300,dx*dx+dy*dy),f=2.3e6/d2,d=Math.sqrt(d2);return[dx/d*f,dy/d*f,d];};
@@ -22,7 +20,7 @@ export function makeShot({canvas,store,flush,finish,note,pos,view}){ // pos(e): 
     for(let i=0;i<6&&p;i++){const h=dt/6,[ax,ay,d]=accel(p.x,p.y);p.vx+=ax*h;p.vy+=ay*h;p.x+=p.vx*h;p.y+=p.vy*h;p.t+=h;const q=gate();
       if(d<hole().r*.9)return end('Swallowed by the black hole');
       for(const r of rocks())if(Math.hypot(p.x-r.x,p.y-r.y)<r.r+5)return end('Hit an asteroid');
-      if(p.px<q.x&&p.x>=q.x){const o=Math.abs(p.y-q.y);if(o<R[0]){won({parts:1});return end('Bullseye!',1);}if(o<R[1]){won({gems:2});return end('Great shot!',1);}if(o<R[2]){won({credits:200});return end('Good shot!',1);}}p.px=p.x;}
+      if(p.px<q.x&&p.x>=q.x){const o=Math.abs(p.y-q.y);if(o<R[0]){won({parts:1});return end('Bullseye!',1);}if(o<R[1]){won({gems:1});return end('Great shot!',1);}if(o<R[2]){won({credits:200});return end('Good shot!',1);}}p.px=p.x;}
     if(p){trail.push([p.x,p.y]);if(trail.length>90)trail.shift();if(p.x<-140||p.x>W+90||p.y<-220||p.y>H+220||p.t>9)end('Lost in space');}}
   function draw(){const h=hole(),s=start(),q=gate();g.fillStyle='#050a1c';g.fillRect(0,0,W,H);let n=g.createRadialGradient(h.x,h.y,0,h.x,h.y,W*.5);n.addColorStop(0,'rgba(120,60,190,.42)');n.addColorStop(.5,'rgba(30,40,120,.22)');n.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=n;g.fillRect(0,0,W,H);
     for(const [x,y,r]of stars){g.fillStyle=`rgba(220,232,255,${.35+.4*Math.sin(t*2+x)})`;g.fillRect(x,y,r,r);}

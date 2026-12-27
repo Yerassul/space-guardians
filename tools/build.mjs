@@ -42,6 +42,7 @@ const base={bundle:true,format:'esm',minify:true,target:['es2020','safari15'],le
   for(const d of['assets','maps','css'])fs.cpSync(at(d),path.join(out,d),{recursive:true});fs.rmSync(path.join(out,'assets/sfx'),{recursive:true,force:true});fs.cpSync(at('tools/icons'),path.join(out,'icons'),{recursive:true});
   for(const f of FILES)fs.copyFileSync(fontFile(f),path.join(out,'fonts',f.name+'.woff2'));
   fs.writeFileSync(path.join(out,'css/fonts.css'),fontCss(f=>`../fonts/${f.name}.woff2`));fs.writeFileSync(path.join(out,'.nojekyll'),'');
+  {const f=at('tools/web/privacy.html');if(fs.existsSync(f)&&!read('tools/web/privacy.html').includes('{{'))fs.copyFileSync(f,path.join(out,'privacy.html'));else console.log('no privacy page yet: its empty places must be filled first');}
   fs.writeFileSync(path.join(out,'manifest.webmanifest'),JSON.stringify({id:'./',name:'Space Guardians',short_name:'Guardians',description:'3D space flight: missions, races, deliveries and landings.',start_url:'./',scope:'./',display:'fullscreen',display_override:['fullscreen','standalone'],orientation:'landscape',background_color:'#040a18',theme_color:'#040a18',categories:['games'],
     icons:[192,512].flatMap(s=>[{src:`icons/icon-${s}.png`,sizes:`${s}x${s}`,type:'image/png',purpose:'any'},{src:`icons/mask-${s}.png`,sizes:`${s}x${s}`,type:'image/png',purpose:'maskable'}])},null,1));
   fs.writeFileSync(path.join(out,'index.html'),page(`<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#040a18"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Guardians"><meta name="apple-mobile-web-app-status-bar-style" content="black"><link rel="apple-touch-icon" href="icons/icon-180.png"><link rel="icon" href="icons/icon-192.png">\n<link rel="stylesheet" href="css/fonts.css"><link rel="stylesheet" href="css/style.css">`,
@@ -52,6 +53,7 @@ const V='guardians-${v}',FILES=${JSON.stringify(['./',...files.filter(f=>f!=='in
 self.addEventListener('install',e=>e.waitUntil(caches.open(V).then(c=>c.addAll(FILES.map(f=>new Request(f,{cache:'reload'})))).then(()=>self.skipWaiting())));
 self.addEventListener('activate',e=>e.waitUntil(caches.keys().then(l=>Promise.all(l.filter(k=>k.startsWith('guardians-')&&k!==V).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',e=>{const r=e.request,u=new URL(r.url);if(r.method!=='GET'||u.origin!==location.origin)return;
+  const p=u.pathname.slice(new URL('./',location).pathname.length);if(r.mode==='navigate'?p&&p!=='index.html':/^v1\\//.test(p))return; // only the game itself comes from here, not the server's answers and pages
   e.respondWith(caches.open(V).then(async c=>await c.match(r.mode==='navigate'?'./':r,{ignoreSearch:true})||fetch(r)));});
 `);
   console.log('docs/',files.length,'files',(files.reduce((a,f)=>a+fs.statSync(path.join(out,f)).size,0)/1048576).toFixed(1),'MB, version',v);}

@@ -159,6 +159,10 @@ const jetMat=new THREE.ShaderMaterial({uniforms:jetUniforms,transparent:true,dep
    float dia=.75+.25*sin(vUv.y*26.-time*30.);float a=pow(l,1.7)*pow(vf,1.4)*dia;vec3 c=mix(vec3(.12,.35,1.6),vec3(1.4,2.2,3.4),pow(l,4.)*vf);gl_FragColor=vec4(c*a,a);}`});
 
 const greenJet=jetMat.clone();greenJet.uniforms=jetUniforms;greenJet.fragmentShader=jetMat.fragmentShader.replace('vec3(.12,.35,1.6)','vec3(.1,1.3,.3)').replace('vec3(1.4,2.2,3.4)','vec3(1.5,3.2,1.6)');
+// flames of other colours, sold in the shop: [edge, core]
+export const FLAMES={blue:{name:'Blue',sw:'#5fa8ff'},violet:{name:'Violet',sw:'#a86bff',jet:['.7,.15,1.7','2.4,1.5,3.6'],glow:0xc79bff},green:{name:'Green',sw:'#4fe08a',jet:['.1,1.3,.3','1.5,3.2,1.6'],glow:0x8fffb0},gold:{name:'Gold',sw:'#ffc23a',jet:['1.7,.7,.06','3.5,2.7,1.2'],glow:0xffd27a},ice:{name:'Ice',sw:'#d8f6ff',jet:['.5,1.1,1.5','2.8,3.3,3.5'],glow:0xe6fbff},rose:{name:'Rose',sw:'#ff6fa8',jet:['1.7,.16,.6','3.5,1.7,2.5'],glow:0xff9fc6}};
+const jets={};for(const k in FLAMES)if(FLAMES[k].jet){const [a,b]=FLAMES[k].jet,m=jets[k]=jetMat.clone();m.uniforms=jetUniforms;m.fragmentShader=jetMat.fragmentShader.replace('vec3(.12,.35,1.6)',`vec3(${a})`).replace('vec3(1.4,2.2,3.4)',`vec3(${b})`);}
+export function setFlame(g,type,flame){for(const o of g.children)if(o.userData.jet)o.material=jets[flame]||(type==='xeno'?greenJet:jetMat);return g;}
 // Join everything that shares a look: a ship goes from about a hundred draw calls to about ten.
 function weld(group,skip){const by=new Map(),lines=[],parts=[];
   for(const c of [...group.children])if(c.isGroup&&c!==group.userData.drill){c.updateMatrix();for(const m of [...c.children]){m.updateMatrix();m.matrix.premultiply(c.matrix).decompose(m.position,m.quaternion,m.scale);group.add(m);}group.remove(c);} // open up scaled sub-groups
@@ -169,7 +173,7 @@ function weld(group,skip){const by=new Map(),lines=[],parts=[];
   for(const{q,l}of by.values()){const m=new THREE.Mesh(mergeGeometries(l),q);m.castShadow=m.receiveShadow=!q.isMeshBasicMaterial;group.add(m);}
   if(lines.length){const o=new THREE.Mesh(mergeGeometries(lines),ink);group.add(o);}return parts;}
 // light copy for rivals: shares all geometry
-export function cloneShip(type,paint){const src=buildShip(type,null,paint),g=new THREE.Group();for(const c of src.children){if(c===src.userData.spike)continue;const twin=m=>{const o=new THREE.Mesh(m.geometry,m.material);o.castShadow=m.castShadow;o.receiveShadow=m.receiveShadow;return o;};if(c.isMesh)g.add(twin(c)).children.at(-1).position.copy(c.position);else{const d=new THREE.Group();d.position.copy(c.position);for(const m of c.children)d.add(twin(m));g.add(d);}}g.scale.copy(src.scale);g.userData.nozzles=src.userData.nozzles;return g;}
+export function cloneShip(type,paint,flame){const src=buildShip(type,null,paint),g=new THREE.Group();for(const c of src.children){if(c===src.userData.spike)continue;const twin=m=>{const o=new THREE.Mesh(m.geometry,m.material);o.castShadow=m.castShadow;o.receiveShadow=m.receiveShadow;o.userData.jet=m.userData.jet;return o;};if(c.isMesh)g.add(twin(c)).children.at(-1).position.copy(c.position);else{const d=new THREE.Group();d.position.copy(c.position);for(const m of c.children)d.add(twin(m));g.add(d);}}g.scale.copy(src.scale);g.userData.nozzles=src.userData.nozzles;return setFlame(g,type,flame);}
 
 const cache={};
 // levels: upgrade levels of this ship; the model is rebuilt only when they change
@@ -179,7 +183,7 @@ export function buildShip(type,levels,paint='classic'){
   L=lv;TY=type;PT=PAINTS[paint]?paint:'classic';const k=SHIPS[type]();grow(type,k);L=NONE;PT='classic';const g=k.g;
   const drill=g.userData.drill;g.userData.parts=weld(g,new Set());if(drill)weld(drill,new Set());
   // one jet per nozzle: cone, wide at the throat
-  for(const [x,y,z,,r] of k.nozzles){const L=r*6,geo=new THREE.CylinderGeometry(.02,r*.66,L,24,14,true);geo.translate(0,L/2,0);geo.rotateX(Math.PI/2);const j=new THREE.Mesh(geo,type==='xeno'?greenJet:jetMat);j.position.set(x,y,z-.1);j.userData.fx=true;g.add(j);}
+  for(const [x,y,z,,r] of k.nozzles){const L=r*6,geo=new THREE.CylinderGeometry(.02,r*.66,L,24,14,true);geo.translate(0,L/2,0);geo.rotateX(Math.PI/2);const j=new THREE.Mesh(geo,type==='xeno'?greenJet:jetMat);j.position.set(x,y,z-.1);j.userData.fx=j.userData.jet=true;g.add(j);}
   const spike=new THREE.Mesh(new THREE.ConeGeometry(.85,3.2,24,1,true),new THREE.MeshBasicMaterial({color:new THREE.Color(1.6,1.3,.5),transparent:true,opacity:.55,blending:THREE.AdditiveBlending,depthWrite:false,side:THREE.DoubleSide}));
   spike.rotation.x=-Math.PI/2;spike.position.z=k.spikeZ;spike.visible=false;spike.userData.fx=true;g.add(spike);
   g.userData.spike=spike;g.userData.nozzles=k.nozzles;g.scale.setScalar({scout:1,interceptor:.95,hauler:.85,breaker:.85,voyager:.9,sentinel:.92,helios:.86,crab:.88,xeno:.9}[type]);

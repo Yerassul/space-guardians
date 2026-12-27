@@ -11,14 +11,14 @@ function tag(name,col){const c=document.createElement('canvas');c.width=256;c.he
 // track: the road with its shortcuts, item boxes and mines
 export function makeRace(scene,track){
   let list=[],bots=[],folk=[],built=false;
-  function make(name,type,col,f,paint){const m=new THREE.Group(),s=cloneShip(type,paint),t=tag(name,col);t.position.y=1.7;const bub=shieldMesh(2.8);m.add(s,t);scene.add(m);
+  function make(name,type,col,f,paint,flame){const m=new THREE.Group(),s=cloneShip(type,paint,flame),t=tag(name,col);t.position.y=1.7;const bub=shieldMesh(2.8);m.add(s,t);scene.add(m);
     // own copies of the materials, so that one rival can fade when it comes past the camera
     const own=new Map(),fx=[];s.traverse(o=>{if(!o.isMesh)return;if(o.material.isShaderMaterial||o.material.blending!==THREE.NormalBlending){fx.push(o);return;}if(!own.has(o.material))own.set(o.material,o.material.clone());o.material=own.get(o.material);});
     m.add(bub);return{bub,own:[...own.values()],fx,tag:t,fade:1,name,type,col,f,m,ship:s,r:1.5};}
   const api={get list(){return list;},on:false,order:0,
     // people: rivals of an online race [{id, name, ship, paint, col}]; without it the five of the computer
     start(pace,people){for(const k of list){k.active=false;k.m.visible=false;}
-      if(people){for(const k of folk)scene.remove(k.m);folk=people.map(p=>Object.assign(make(p.name,p.ship,p.col,1,p.paint),{id:p.id}));list=folk;}
+      if(people){for(const k of folk){scene.remove(k.m);for(const m of k.own)m.dispose();k.tag.material.map.dispose();k.tag.material.dispose();}folk=people.map(p=>Object.assign(make(p.name,p.ship,p.col,1,p.paint,p.flame),{id:p.id}));list=folk;}
       else{if(!built){built=true;bots=CREW.map(c=>make(...c));}list=bots;}
       api.on=true;list.forEach((k,i)=>Object.assign(k,{active:true,x:(i<2?-1:1)*(6+(i%3)*6),y:(i%2)*4-2,vx:0,vy:0,p:[-9,14,20,-16,26][i],v:45,slow:0,spin:0,sh:12,hp:16,dead:0,hit:0,rk:rand(12,24),jam:0,burst:rand(4,9),bt:0,tx:0,ty:0,think:0,done:0,pace,net:null,cut:null,saw:null,mines:1,drop:rand(6,14)}));},
     stop(){api.on=false;for(const k of list){k.active=false;k.m.visible=false;}},

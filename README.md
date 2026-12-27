@@ -16,18 +16,20 @@ Plain JS modules, Three.js 0.165 from a CDN, no build step for development. Serv
 - js/missions.js: the 22 missions, goals and star rules. Add a line to add a mission
 - js/race.js: the five rivals, and the people of an online race. js/track.js: the race track, the same for everyone on the same map: bends, shortcuts, item boxes, mines. The game runs on a straight road; `bend` moves things only in the picture (draw() in main.js)
 - js/boss.js: the four bosses of the endless mode. js/tutor.js: the training flight, one task a line (STEPS)
-- js/net.js: online race. Devices connect directly (WebRTC through PeerJS, js/vendor/peer.js, made from tools/peer-entry.js); its public broker only introduces them. Star shape through the host, 12 messages a second, each device judges its own ship. Rating as in chess, kept on the device
+- server/: the game server (Cloudflare Workers): diamonds, daily gifts, rating, matching with strangers, purchases, account deletion. How to switch it on and test it: server/README.md
+- js/catalog.js: prices, packs, gifts, leagues, name filter; read by both the game and the server. js/server.js: the server's address (empty: everything stays on the device). js/cloud.js: account, diamonds, saving; js/shop.js: shop, calendar, account; js/check.js: puts damaged saved data right
+- js/net.js: online race. With a server, races go through it: it keeps the clock, the order and the rating. Without one, friends' devices connect directly (WebRTC through PeerJS, js/vendor/peer.js, made from tools/peer-entry.js); its public broker only introduces them. Star shape through the host, 12 messages a second, each device judges its own ship
 - js/planet.js: destination planets, each with a painted map assets/planet_*.jpg
 - js/galaxy.js: star map data: planets, routes, loads, pay
 - js/landing.js: the descent through the clouds and the landing. js/sites.js: ground, pad and buildings of each planet (LOOK, getSite)
 - js/decor.js: scenery outside the flight lane (moons, stations, wrecks). js/icons.js: every sign used on buttons
 - js/ships.js: the first four ship models, and grow(): parts that get bigger with upgrades, painted liveries, exhaust
-- js/ships.js puts the ships together from models made in Blender (js/models.js, js/models/, assets/models/; sources in tools/blender/). js/paint.js: the seven paints and which part takes which colour
+- js/ships.js puts the ships together from models made in Blender (js/models.js, js/models/, assets/models/; sources in tools/blender/). js/paint.js: the eight paints and which part takes which colour
 - js/sky.js: the sky in layers: deep space (cube, worked out per map), stars and small galaxies, the painted picture straight ahead only, wisps. FEAT holds each map's main body, size and colours; fly() brings the main body up to 1.3x closer during a flight
 - js/fx.js: fire, smoke, shock rings, debris, rocket model. js/enemies.js: pirates, their bolts and rockets, shield bubble
 - js/skills.js: each ship's own ability (SKILLS), rocket (ROCKETS) and numbers from start to limit (RANGE)
 - js/fireworks.js: the show after a landing
-- js/daily.js: seven-day gifts (GIFTS) and the Gravity Shot mini-game. js/codex.js: texts behind the ? button
+- js/daily.js: the Gravity Shot mini-game. js/codex.js: texts behind the ? button
 - js/pickups.js: power-ups (POWER table), crystals, boost gates
 - maps/*.json: per-map settings. assets/: ship art and skies
 The Quality setting changes the picture only. The game rules are the same on phone and PC.
@@ -41,4 +43,4 @@ Countdown: tickCount(), 10 s before a race, 3 s before the rest. Asteroids thin 
 
 Button places: LAYOUTS in js/main.js; players can drag them (Settings, Buttons).
 Modes: Star map (deliveries), Missions, Planet battle (js/siege.js: free flight over Aqua; defend a citadel against five waves with turrets bought for scrap, or break a fortress: generators, gate turrets, core), Race (five rivals, 6 km, or friends online with a room code), Endless (a boss every 5 km, then the next map: zoneTick, zoneJump), Training. Difficulty: DIFF, and what each load does to a delivery: CARGO, both in js/missions.js (cargoTick in main.js). Progress is kept in localStorage under sg-*.
-Tests: tests/*.cjs (Playwright, paths at the top of shot.cjs). modes.cjs plays every mission, race and map with random buttons and looks for errors; hitch.cjs finds late uploads (freezes); snd.cjs checks the sounds; online.cjs lets two pages race each other through a local broker (npm i peer); bal.cjs flies a mode as an ordinary pilot; p7.cjs takes pictures; off.cjs the offline versions. warbot.cjs plays both battles to the end (node warbot.cjs defend|attack ship aim), nanwar.cjs and warcost.cjs look for broken pixels and late uploads in them. bot.cjs plays missions and races to check difficulty.
+Tests: tests/*.cjs (Playwright, paths at the top of shot.cjs). modes.cjs plays every mission, race and map with random buttons and looks for errors; hitch.cjs finds late uploads (freezes); snd.cjs checks the sounds; online.cjs lets two pages race each other through a local broker (npm i peer); bal.cjs flies a mode as an ordinary pilot; p7.cjs takes pictures; off.cjs the offline versions. rated.cjs (two pages in a rated race) and check.cjs (damaged saves, calendar, back button, shop) need the server running on this computer. warbot.cjs plays both battles to the end (node warbot.cjs defend|attack ship aim), nanwar.cjs and warcost.cjs look for broken pixels and late uploads in them. bot.cjs plays missions and races to check difficulty.

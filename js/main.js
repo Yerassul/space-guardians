@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import {modelsReady,shadeTextures} from './models.js';
 import {mergeVertices} from 'three/addons/utils/BufferGeometryUtils.js';
-import {buildShip,shines,initShipEnv,shipEnv,dropEnvs,jetUniforms} from './ships.js';
+import {buildShip,shines,initShipEnv,shipEnv,dropEnvs,jetUniforms,setFlame,FLAMES} from './ships.js';
 import {makeSky} from './sky.js';
 import {Pipe} from './render.js';
 import {makeOptions} from './options.js';
@@ -13,7 +13,12 @@ import {makeRace,PRIZE} from './race.js';
 import {makeTrack,bend,LENGTH,LANE} from './track.js';
 import {makeBoss,BOSSES} from './boss.js';
 import {makeTutor} from './tutor.js';
-import {makeNet,cleanName,cleanCode,newRating,COLORS} from './net.js';
+import {makeNet,cleanName,cleanCode,COLORS} from './net.js';
+import {makeCloud} from './cloud.js';
+import {heal} from './check.js';
+import {PRIVACY} from './server.js';
+import {GOODS,MARKS,RACE_LEVEL,gift,league,badName,seasonEnd} from './catalog.js';
+import {shopView,calView,accountView,badge as leagueBadge,ladder,hms} from './shop.js';
 import {icon,fillIcons} from './icons.js';
 import {makeDecor} from './decor.js';
 import {makeLanding,FLOOR,CLEAR,TOP,LOOK} from './landing.js';
@@ -25,7 +30,7 @@ import {SKILLS,ROCKETS,RANGE} from './skills.js';
 import {makeSiege} from './siege.js';
 import {makeFireworks} from './fireworks.js';
 import {makeSound} from './sound.js';
-import {GIFTS,giftText,giftIcons,today,makeShot} from './daily.js';
+import {giftText,giftIcons,makeShot} from './daily.js';
 import {makeRewards} from './rewards.js';
 import {WORLD,ROUTES,LOADS,route,wants,offers,contract} from './galaxy.js';
 import {makePickups,POWER} from './pickups.js';
@@ -48,6 +53,7 @@ const SHIPS={ // numbers that upgrades change are in skills.js (RANGE)
   crab:{name:'Crab',desc:'Digger. Broken rocks drop crystals.',radius:1.4,warpTime:21,fireRate:6},
   xeno:{name:'Xeno',desc:'Alien ship. Turns best, warps in seconds.',radius:1.2,warpTime:9,fireRate:8},
 };
+heal(store,{ships:Object.keys(SHIPS),paints:Object.keys(PAINTS),flames:Object.keys(FLAMES),parts:['engine','turn','cannon','hull','shield','rack','cargo','seats','core']});
 const MAPS={}; // loaded from maps/*.json
 async function loadMaps(){try{const idx=await (await fetch('maps/index.json')).json();for(const id of idx.maps){MAPS[id]=await (await fetch('maps/'+id+'.json')).json();}}catch(e){console.error('maps',e);}}
 const MAT={
@@ -61,7 +67,7 @@ const SIZES={small:[.35,.6],medium:[.9,1.5],large:[2.6,4.5],huge:[7,12]};
 // ================= QUALITY =================
 const ROCKS=190,DUST=600,SP0=-620; // SP0: where asteroids appear
 const QUALS={low:{pr:1,aa:0,detail:4,sky:.5},medium:{pr:1.5,aa:2,detail:5,sky:.5},high:{pr:2,aa:4,detail:7,sky:.75}}; // sharpness only: the game itself is the same on every setting
-const options=makeOptions({store,coarse:matchMedia('(pointer:coarse)').matches,rot:()=>ROT,on:applyOption,did:optionDone}),opt=options.opt;
+const options=makeOptions({store,coarse:matchMedia('(pointer:coarse)').matches,rot:()=>ROT,on:applyOption,did:optionDone,extra:()=>accountView(cloud,acc,PRIVACY)}),opt=options.opt;
 let qName=opt.quality;if(!opt.lang)opt.lang=guess();setLang(opt.lang);
 
 // ================= RENDERER =================
@@ -169,7 +175,7 @@ const shipRoot=new THREE.Group();scene.add(shipRoot);
 const flames=[];let mounted='';
 const shipLight=new THREE.PointLight(0x5f8fff,18,26,1.6);scene.add(shipLight); // not a part of the ship: when a light disappears, every shader is built again and the picture stops for a second
 function lampFollow(){shipLight.position.set(0,.6,5).applyQuaternion(shipRoot.quaternion).add(shipRoot.position);if(!shipRoot.visible)shipLight.intensity=0;}
-let paintOf=store.get('paint',{});
+let paintOf=store.get('paint',{}),flame=store.get('flame','blue');
 let debris=[];const clearWreck=()=>{wreck.length=0;debris.forEach(d=>d.m.visible=false);};
 function makeDebris(){debris.forEach(d=>scene.remove(d.m));debris=ship.userData.parts.map(o=>{const m=new THREE.Mesh(o.geometry,o.material);m.visible=false;scene.add(m);return{m,o};});
   // the outermost points of the ship: with them the platform knows how low a tilted ship reaches
@@ -179,8 +185,8 @@ let rimPts=[];const lowest=()=>{let m=0;for(const p of rimPts)m=Math.min(m,padV.
 function mountShip(type,paint=paintOf[type]||'classic'){mounted=type+paint;
   if(ship){shipRoot.remove(ship);}
   flames.forEach(f=>shipRoot.remove(f));flames.length=0;
-  ship=buildShip(type,upg[type],paint);shipRoot.add(ship);makeDebris();
-  for(const [x,y,z,s] of ship.userData.nozzles){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:0x8fb8ff,blending:THREE.AdditiveBlending,depthWrite:false}));
+  ship=setFlame(buildShip(type,upg[type],paint),type,flame);shipRoot.add(ship);const lit=FLAMES[flame]?.glow||0x8fb8ff;shipLight.color.set(FLAMES[flame]?.glow||0x5f8fff);makeDebris();
+  for(const [x,y,z,s] of ship.userData.nozzles){const f=new THREE.Sprite(new THREE.SpriteMaterial({map:glow,color:lit,blending:THREE.AdditiveBlending,depthWrite:false}));
     f.position.set(x*ship.scale.x,y*ship.scale.x,z*ship.scale.x+.1);f.userData.s=s*1.15;shipRoot.add(f);flames.push(f);}
 }
 
@@ -291,7 +297,8 @@ const UPG=[ // id, name, which number it changes, how to write it
  ['cargo','Cargo bay','cargo'],['seats','Cabin','seats'],['core','Warp core',null]];
 const UPG_COST=[200,450,900,1600,2800];
 let credits=store.get('credits',0),gems=store.get('gems',20),parts=store.get('parts',0),usePart=false,owned=store.get('owned',[]);
-const lvl=(t,id)=>(upg[t]&&upg[t][id])||0;
+let equal=false; // a rated race: every ship has the same level of parts
+const lvl=(t,id)=>equal?RACE_LEVEL:(upg[t]&&upg[t][id])||0;
 // level 0 is the start, level 5 the limit of that ship
 const KEYS={speed:'engine',turn:'turn',hull:'hull',shield:'shield',power:'cannon',rockets:'rack',cargo:'cargo',seats:'seats'};
 const at=(t,key,L)=>{const [a,b]=RANGE[t][key],v=a+(b-a)*L/5;return key==='speed'||key==='turn'||key==='power'?v:Math.round(v);};
@@ -303,8 +310,8 @@ const bestKey=()=>shipType+'/'+(state.mode!=='menu'&&state.run.map||mapKey);
 
 // ================= INPUT =================
 const keys={};
-addEventListener('keydown',e=>{const c=options.key(e.code);if(e.repeat&&c!=='KeyF')return;if((c==='Escape'||c==='KeyP')&&!e.repeat){if(state.mode==='play'||state.mode==='land')pauseGame();else if(state.mode==='pause')resumeGame();return;}
-  keys[c]=true;if(state.mode==='land'&&c.startsWith('Arrow'))e.preventDefault();if(state.mode!=='play'){if(c==='KeyR'&&state.mode==='over'&&!$('over').classList.contains('hide'))start();return;}
+addEventListener('keydown',e=>{const c=options.key(e.code);if(e.repeat&&c!=='KeyF')return;if((c==='Escape'||c==='KeyP')&&!e.repeat){if(state.mode==='pause'||screenId==='paused')resumeGame();else if(state.mode==='play'||state.mode==='land')pauseGame();return;}
+  keys[c]=true;if(state.mode==='land'&&c.startsWith('Arrow'))e.preventDefault();if(state.mode!=='play'){if(c==='KeyR'&&state.mode==='over'&&screenId==='over'&&!$('again').style.display&&$('ask').classList.contains('hide'))again();return;}
   if(c.startsWith('Arrow'))e.preventDefault();
   if(siege.on&&/^Digit[1-4]$/.test(c))siege.buy(['gun','rocket','repair','next'][c[5]-1]);
   if(c==='Space'){e.preventDefault();doBoost();}if(c==='KeyQ')doMissile();if(c==='KeyE')doSpike();if(c==='KeyR')doWarp();if(c==='KeyX')doBrake();if(c==='KeyC')doMine();if(c.startsWith('Shift')&&!e.repeat)unbrake();});
@@ -424,6 +431,7 @@ function blowShip(p,vx=0,vy=0){fx.boom(p,7,'fire');flashAt(p,13);flashAt(p,6,0xf
 const mult=()=>Math.min(5,1+Math.floor(state.combo/8))*(state.pw.double>0?2:1);
 function addScore(n,link=0){state.score+=n*mult();if(link){state.combo+=link;state.comboT=4;}}
 function onPower(kind,p){const d=POWER[kind];burst(p,d.color,26,.7);flashAt(p,3,d.color);pop(d.msg);snd.play(kind==='rocket'||kind==='ammo'?'ammo':'power');addScore(20,2);
+  if(kind==='slow'&&online()){state.boostT=Math.max(state.boostT,1.6);pop('Free boost');return;} // nobody can slow the time of other people
   if(d.dur)state.pw[kind]=d.dur;
   if(kind==='repair')state.hp=Math.min(state.maxHp,state.hp+state.maxHp*.35);
   if(kind==='hullx'){if(state.hullMul<2.25){state.hullMul=Math.min(2.25,state.hullMul*1.5);const m=Math.round(def.hp*state.hullMul);state.hp+=m-state.maxHp;state.maxHp=m;state.maxSh=Math.round(def.shield*state.hullMul);}else state.hp=state.maxHp;}
@@ -506,7 +514,7 @@ function collide(k,dx,dy){
 }
 
 // ================= FLOW =================
-const SCREENS=['home','hello','online','battles','galaxy','btnEd','missions','sectors','garage','daily','inbox','shot','codex','settings','sounds','brief','paused','over'];
+const SCREENS=['home','hello','online','battles','galaxy','btnEd','missions','sectors','rsel','shopS','revive','garage','daily','inbox','shot','codex','settings','sounds','brief','paused','over'];
 let screenId='home';
 function setScreen(id){if(screenId==='shot'&&id!=='shot')shot.close();screenId=id;if(state.mode==='menu'&&id!=='codex'&&id!=='garage'&&mounted!==shipType+(paintOf[shipType]||'classic'))mountShip(shipType);for(const s of SCREENS)$(s).classList.toggle('hide',s!==id);$('hud').classList.toggle('hide',id!==null&&id!=='btnEd');$('hud').classList.toggle('edit',id==='btnEd');$('turn').style.display=ROT&&id==='home'?'block':'none';restStick();}
 async function enterMap(){const m=MAPS[mapKey];const t=await loadSky(mapKey);if(t)sky.setMap(mapKey,m,t);
@@ -543,7 +551,7 @@ async function go(c){if(busy)return;busy=true;const m=c.m,war=!!(m&&m.siege),key
     start(true);step(.001);composer.covered=war;renderer.setRenderTarget(composer.main);await ready(renderer.compileAsync(scene,camera));renderer.setRenderTarget(composer.sky);await ready(renderer.compileAsync(skyScene,camera));renderer.setRenderTarget(null);bar(.8);await frame();
     warmAll(!!(m&&m.to));await frame();works.warm();await tune();works.stop();bar(1);
     const left=1500-(performance.now()-t0);if(left>0)await wait(left);
-  }finally{busy=loading=false;last=0;$('load').classList.remove('on');}}
+  }finally{busy=loading=false;last=0;$('load').classList.remove('on');}if(c.online&&cfg===c)net.loaded();}
 const ready=p=>Promise.race([p.catch(()=>{}),wait(5000)]); // never wait for ever
 const px1=new Uint8Array(4),timed=()=>{const gl=renderer.getContext(),t=performance.now();composer.render();gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,px1);return performance.now()-t;};
 async function tune(){let ms=1e9;for(let i=0;i<5;i++){const t=timed();if(i>1)ms=Math.min(ms,t);bar(.8+i*.035);await frame();}
@@ -551,7 +559,7 @@ async function tune(){let ms=1e9;for(let i=0;i<5;i++){const t=timed();if(i>1)ms=
 function start(fresh){fresh=fresh===true;state.brake=false;siege.stop();
   mapLight();works.stop();holes.forEach(h=>{h.t=0;h.g.visible=false;});
   snd.init();
-  def=stats(shipType);mountShip(shipType);shipRoot.visible=true;
+  equal=!!cfg.rated;def=stats(shipType);mountShip(shipType);shipRoot.visible=true;
   clearWreck();
   rocks.forEach(k=>{k.active=false;k.m.visible=false;});missiles.forEach(m=>m.m.visible=false);bolts.forEach(b=>b.m.visible=false);fx.clear();foes.clear();booms=[];lock.visible=false;
   const m=cfg.m,war=!!(m&&m.siege),D=DIFF[cfg.online?'normal':diff];state.run={mode:war?'siege':cfg.mode,m,phase:'',at:0,n:0,gates:0,cargo:100,limit:m&&m.time?Math.round(m.time*D.time):0,density:(m?m.density*(m.type==='hunt'?1.3:.8):cfg.mode==='race'?.85:cfg.mode==='train'?.05:.47)*D.dens,downs:0,D,load:m&&m.type==='deliver'?m.load||'food':'',map:mapKey,zone:1,bossAt:ZONE,jump:0,bosses:0,bossPay:0};
@@ -566,7 +574,7 @@ function start(fresh){fresh=fresh===true;state.brake=false;siege.stop();
   for(let z=-260;z>SP0;z-=8/state.run.density)spawnRock(z+rand(-4,4));
   for(let z=-60;z>SP0;z-=34)spawnRock(z,{decor:true,cls:Math.random()<.5?'large':'medium'});}
   $('goal').style.display=cfg.mode==='train'?'none':'flex';$('gIcon').innerHTML=icon(m?m.type:cfg.mode==='endless'?'endless':'race');$('gBar').innerHTML='<i></i>'+(race.on?race.list.map(k=>`<u style="background:${k.col}"></u>`).join('')+'<u style="background:#fff;width:13px;height:13px;top:-4px"></u>':'');$('gTime').classList.remove('low');$('gText')._v=$('gTime')._v=null;$('gTime').textContent='';$('goal').classList.remove('boss');
-  if(cfg.online){state.hold=999;$('count').innerHTML='<small>Waiting for the others</small>';net.loaded();}$('restart').style.display=cfg.online?'none':'';
+  if(cfg.online){state.hold=999;$('count').innerHTML='<small>Waiting for the others</small>';}$('restart').style.display=cfg.online?'none':'';
   hudT=0;if(m)pop(state.run.load&&CARGO[state.run.load].hint||GOAL[m.type](m),3);
   setScreen(null);
 }
@@ -679,8 +687,10 @@ function goalHud(){const r=state.run,m=r.m,B=$('gBar');if(r.mode==='train')retur
   if(r.phase){tx('gText',r.phase==='orbit'?`Approaching ${PLANETS[m.to]}`:land.s.down?`Landed on ${PLANETS[m.to]}`:`Altitude ${Math.round(land.s.alt*22)} m`);B.firstChild.style.transform=`scaleX(${r.phase==='orbit'?1:clamp(1-land.s.alt/TOP,0,1)})`;tx('gTime','');return;}
   tx('gText',m.type==='deliver'?`${PLANETS[m.to]} ${Math.max(0,m.n-r.n).toFixed(1)} km · ${(CARGO[r.load]||CARGO.food).word} ${Math.ceil(r.cargo)}%`:m.type==='survive'?'Survive the storm':`${{collect:'Crystals',gates:'Gates',hunt:'Asteroids',pirates:'Pirates'}[m.type]} ${Math.min(r.n,m.n)} / ${m.n}`);
   B.firstChild.style.transform=`scaleX(${Math.min(1,r.n/m.n)})`;tx('gTime',mmss(m.type==='survive'?m.n-state.time:left));$('gTime').classList.toggle('low',!!r.limit&&left<11);}
-function pauseGame(){if(state.mode!=='play'&&state.mode!=='land')return;release();state.back=state.mode;state.mode='pause';const m=state.run.m;$('pGoal').textContent=m?m.name+': '+GOAL[m.type](m):state.run.mode==='race'?'Race, '+MAPS[mapKey].name:state.run.mode==='train'?'Training flight':`Endless, zone ${state.run.zone}: ${MAPS[mapKey].name}`;setScreen('paused');}
-function resumeGame(){if(state.mode!=='pause')return;state.mode=state.back||'play';state.invuln=Math.max(state.invuln,.8);setScreen(null);}
+function pauseGame(){if(state.mode!=='play'&&state.mode!=='land'||screenId==='revive')return;release();$('pT').textContent='Paused';
+  if(online()){$('pT').textContent='The race goes on';$('pGoal').textContent=cfg.rated?'Nobody can stop a race against people. Leaving now counts as the last place.':'Nobody can stop a race against people.';setScreen('paused');return;}
+  state.back=state.mode;state.mode='pause';const m=state.run.m;$('pGoal').textContent=m?m.name+': '+GOAL[m.type](m):state.run.mode==='race'?'Race, '+MAPS[mapKey].name:state.run.mode==='train'?'Training flight':`Endless, zone ${state.run.zone}: ${MAPS[mapKey].name}`;setScreen('paused');}
+function resumeGame(){if(state.mode==='play'&&screenId==='paused'){setScreen(null);return;}if(state.mode!=='pause')return;state.mode=state.back||'play';state.invuln=Math.max(state.invuln,.8);setScreen(null);}
 // the ship comes apart
 function wreckShip(){shipRoot.visible=false;state.shake=1.4;state.slowmo=.3;snd.play('wreck',{exact:true});
   const p=shipRoot.position.clone();blowShip(p,state.vx,state.vy);burst(p,0x9fc0ff,60,2);ship.updateMatrixWorld(true);
@@ -691,7 +701,12 @@ function gameOver(why){if(state.mode!=='play')return;wreckShip();
   if(state.run.mode==='race'){if(online())net.out(state.hitBy&&T-state.hitAt<4?state.hitBy:'');state.run.downs++;state.respawn=1.7;state.hp=1;state.sh=0;state.boostT=0;lock.visible=false;release();pop('Destroyed. Back in a moment',1.6);return;}
   if(siege.on){const r=state.run;r.downs++;if(r.m.type==='attack'&&--siege.lives<=0){state.mode='over';return conclude(false,'All three ships are lost');}
     state.respawn=2.6;state.hp=1;state.sh=0;state.boostT=0;release();pop(r.m.type==='attack'?`Ship lost. ${siege.lives} left`:'Ship lost. Back in a moment',2);return;}
-  state.mode='over';conclude(false,why||'Hull destroyed');}
+  state.mode='over';why=why||'Hull destroyed';const r=state.run;
+  if(r.mode==='endless'&&!r.revived&&state.time>25&&gemsNow()>=GOODS.revive.cost&&(!cloud.on||cloud.up)){setTimeout(()=>{if(state.run!==r||state.mode!=='over')return;setScreen('revive');$('revY').disabled=false;const b=$('revT').firstChild;b.style.animation='none';b.offsetWidth;b.style.animation='';r.offer=setTimeout(()=>noRevive(r,why),8000);r.why=why;},1300);return;}
+  conclude(false,why);}
+function noRevive(r=state.run){if(!r.offer)return;clearTimeout(r.offer);r.offer=0;if(state.run===r&&screenId==='revive')conclude(false,r.why);}
+$('revN').onclick=()=>noRevive();
+$('revY').onclick=async()=>{const r=state.run;if(!r.offer)return;clearTimeout(r.offer);$('revY').disabled=true;const ok=await pay('revive');if(state.run!==r||screenId!=='revive')return;if(!ok)return noRevive(r);r.offer=0;r.revived=true;clearWreck();state.mode='play';setScreen(null);respawn();state.invuln=4;state.missiles=Math.max(state.missiles,2);};
 function respawn(){Object.assign(state,{respawn:0,hp:state.maxHp,sh:state.maxSh,dist:Math.max(0,state.dist-10),speed:24,x:0,y:0,vx:0,vy:0,stun:0,invuln:3,heat:0,overheat:0});shipRoot.visible=true;camReset();for(const k of rocks)if(k.active&&k.m.position.z>-70){k.active=false;k.m.visible=false;}fx.ring(shipRoot.position,10,0x9fe0ff);snd.play('respawn');}
 function finish(win,why){if(state.mode!=='play'&&state.mode!=='land')return;if(win){state.mode='won';state.boostT=0;foes.clear();lock.visible=false;flashAt(shipRoot.position,6,0x9fe0ff);}else state.mode='over';conclude(win,why);}
 let loc=store.get('loc','dune'),runs=store.get('runs',0),log=store.get('log',{});if(!WORLD[loc])loc='dune';
@@ -699,66 +714,93 @@ let done=store.get('missions',{}),raceBest=store.get('race',{});
 const mstars=id=>done[id]||0,open=i=>i<=MISSIONS.filter(m=>mstars(m.id)).length+1,total=()=>MISSIONS.reduce((a,m)=>a+mstars(m.id),0);
 let noteT=0;function pop2(t){const e=$('note');e.textContent=t;e.classList.add('on');clearTimeout(noteT);noteT=setTimeout(()=>e.classList.remove('on'),2400);}
 const earned=g=>{$('earned').innerHTML=giftIcons(Object.fromEntries(Object.entries(g).filter(q=>q[1])))+(g.credits||g.parts?'<small>in your inbox</small>':'');};
-function conclude(win,why){
+function conclude(win,why){$('overRows').innerHTML='';
   release();{const good=win&&(state.run.mode!=='race'||race.place(state.dist*10)<4);snd.play(good?'win':'lose',{exact:true,wait:win?.15:.9});}const r=state.run,m=r.m,sc=Math.floor(state.score);let pay=Math.floor(sc/20)+state.gems+(r.kills||0)*(m&&m.siege?10:40)+(r.bossPay||0),part=0,title,line='',st=-1;
   if(m){title=m.siege?win?'Victory':'Defeat':m.free?win?'Delivered':'Delivery failed':win?'Mission complete':'Mission failed';if(win&&m.free){st=stars(m,{hull:state.hp/state.maxHp,cargo:r.cargo});pay+=Math.round(m.pay*r.D.pay*r.cargo/100);loc=m.to;runs++;store.set('loc',loc);store.set('runs',runs);}else if(win){st=stars(m,{hull:state.hp/state.maxHp,left:r.limit-state.time,cargo:r.cargo,gems:state.gems,base:siege.base?siege.base.hp/siege.base.hp0:1,downs:r.downs});const old=mstars(m.id);pay+=Math.round(m.pay*r.D.pay*(old?.25:1));if(st>old){done[m.id]=st;store.set('missions',done);}}else st=0;line=win?m.name:why;if(win&&r.land){const b=Math.round(m.pay*.1*r.land);pay+=b;line+=` · ${r.land===2?'Perfect':'Good'} landing +${b}`;}}
   else if(r.mode==='train'){const first=!store.get('tut',false);store.set('tut',true);pay=first?300:0;part=first?1:0;title='You are ready';line=first?'A reward for your first training flight':'Training complete';}
-  else if(r.mode==='race'){const n=race.place(state.dist*10);title=['1st place','2nd place','3rd place','4th place','5th place','6th place'][n-1];if(cfg.online)return netResult(n,pay,title);pay+=Math.round(PRIZE[n-1]*r.D.pay);line=MAPS[mapKey].name+' · '+mmss(state.time);if(!raceBest[mapKey]||n<raceBest[mapKey]){raceBest[mapKey]=n;store.set('race',raceBest);}}
+  else if(r.mode==='race'){const n=race.place(state.dist*10);title=PLACES[n-1];if(cfg.online)return netResult(pay);pay+=Math.round(PRIZE[n-1]*r.D.pay);line=MAPS[mapKey].name+' · '+mmss(state.time);if(!raceBest[mapKey]||n<raceBest[mapKey]){raceBest[mapKey]=n;store.set('race',raceBest);}}
   else{const b=best[bestKey()]||0;if(sc>b){best[bestKey()]=sc;store.set('best',best);}title=sc.toLocaleString();line=`Zone ${r.zone} · ${r.bosses} ${r.bosses===1?'boss':'bosses'} · Best ${Math.max(sc,b).toLocaleString()} · ${SHIPS[shipType].name}`;}
   const lg=log[shipType]||(log[shipType]={f:0,km:0});lg.f++;lg.km+=state.dist/100;store.set('log',log);const prize={credits:pay,parts:part},src=m?m.name:r.mode==='race'?'Race, '+MAPS[mapKey].name:r.mode==='train'?'Training flight':'Endless flight';rewards.add(src,prize);
   $('overWhy').textContent=m?'':r.mode==='race'?'Finish':r.mode==='train'?'Training':why;$('final').textContent=title;$('final').style.color=m&&!win?'#ff7a66':'';$('overBest').textContent=line;earned(prize);
   $('overStars').innerHTML=st<0?'':[1,2,3].map(i=>icon('star',i<=st?'on':'')).join('');
   const i=m?MISSIONS.indexOf(m):-1,nx=win&&i>=0&&MISSIONS[i+1],fd=win&&m&&m.free;$('nextM').style.display=nx?'':'none';$('again').style.display=fd?'none':'';$('again').className=nx?'ghost':'go';$('back').className=fd?'go':'ghost';$('back').innerHTML=icon(m&&m.free?'map':m&&m.siege?'battle':'home')+(m&&m.free?'Star map':m&&m.siege?'Battles':'Menu');
   const run=state.run;setTimeout(()=>{if(state.run===run&&(state.mode==='over'||state.mode==='won')){setScreen('over');if(pay+part&&win&&(r.mode!=='race'||race.place(state.dist*10)<4))rewards.reveal(prize,title,'It is in your inbox');for(let i=0;i<st;i++)snd.play('star',{exact:true,wait:.25+i*.3,rate:1+i*.12});}},win?1700:1400);}
-const again=()=>{if(cfg.mode==='endless'&&state.run.map&&state.run.map!==mapKey)return go({...cfg,map:state.run.map});start();}; // a long flight ends far from the map it began on
+const again=()=>{if(cfg.rated){toMenu('online');getNet().find();return;}if(cfg.online)return;if(cfg.mode==='endless'&&state.run.map&&state.run.map!==mapKey)return go({...cfg,map:state.run.map});start();}; // a long flight ends far from the map it began on
 // ---- the race against people ----
-let rating=store.get('rating',1000),pilot=store.get('pilot','');
+const PLACES=['1st place','2nd place','3rd place','4th place','5th place','6th place'];
+let pilot=store.get('pilot',''),raceAt=0; // raceAt: the moment of the start, by the clock of this device
 const online=()=>!!(net&&net.on&&cfg.online&&state.run.mode==='race'),esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-function getNet(){if(net)return net;net=makeNet({me:()=>({name:cleanName(pilot),ship:shipType,paint:paintOf[shipType]||'classic',rating}),valid:{ship:s=>Object.hasOwn(SHIPS,s),paint:s=>Object.hasOwn(PAINTS,s),map:s=>Object.hasOwn(MAPS,s)},on:{
+function getNet(){if(net)return net;net=makeNet({me:()=>({name:cleanName(pilot),ship:shipType,paint:paintOf[shipType]||'classic',flame,rating:cloud.on?cloud.me.rating:1000}),cloud,valid:{flame:s=>Object.hasOwn(FLAMES,s),ship:s=>Object.hasOwn(SHIPS,s),paint:s=>Object.hasOwn(PAINTS,s),map:s=>Object.hasOwn(MAPS,s)},on:{
   change(){renderOnline();},
-  start(map){go({mode:'race',map,online:true});},
-  go(){if(!cfg.online)return;const f=()=>{if(state.hold>900){state.hold=5.02;tickCount(5);}};busy?setTimeout(f,300):f();},
-  hit({dmg,rocket,from}){if(!online()||state.mode!=='play'||state.respawn>0||state.invuln>0)return;state.hitBy=from.id;state.hitAt=T;if(rocket){fx.boom(shipRoot.position,6,'fire');flashAt(shipRoot.position,12);snd.play('boom',{v:1.2});state.shake=1;state.sh>0?hurt(state.sh+.01,''):hurt(9999,'');}else{burst(shipRoot.position,0xffc080,10,.6);hurt(dmg,'');}},
+  start(map){go({mode:'race',map,online:true,rated:net.rated&&net.served});},
+  go(ms){raceAt=performance.now()-ms;if(cfg.online&&state.hold>900)state.hold=6;},
+  result(rows,id){netTable(rows,id);},alone(){if(cfg.online&&state.mode!=='menu'){toMenu('online');pop2('The others have left');}},
+  hit({dmg,rocket,from}){if(!online()||state.mode!=='play'||state.hold>0||state.respawn>0||state.invuln>0)return;state.hitBy=from.id;state.hitAt=T;if(rocket){fx.boom(shipRoot.position,6,'fire');flashAt(shipRoot.position,12);snd.play('boom',{v:1.2});state.shake=1;state.sh>0?hurt(state.sh+.01,''):hurt(9999,'');}else{burst(shipRoot.position,0xffc080,10,.6);hurt(dmg,'');}},
   mine(q){if(!online())return;const m=track.mine(q.p,q.x,q.y,q.owner.name);m.id=q.id;},
   boom(id,p){if(!online())return;const q=track.mines.find(m=>m.id===id||id.endsWith('/'+m.id)||(p.id+'/'+id)===m.id||net.id+'/'+m.id===id);if(q){if(q.owner==='me')pop(p.name+' hit your mine');blowMine(q);}},
   done(p){if(!online())return;const k=race.list.find(k=>k.id===p.id);if(k&&!k.done)k.done=++race.order;if(state.mode==='play')pop(p.name+' has finished',1.4);},
   out(p,by){if(!online())return;const k=race.list.find(k=>k.id===p.id);if(k&&k.m.visible)blowShip(tmpA.copy(k.m.position),k.vx,k.vy);if(by===net.id){pop('You destroyed '+p.name);addScore(250,4);}},
   gone(p){if(cfg.online&&state.mode==='play')pop(p.name+' has left',1.6);},
-  closed(why,racing){if(racing&&cfg.online&&(state.mode==='play'||state.mode==='pause'))toMenu('online');}}});
+  closed(why,racing){if(racing&&cfg.online&&state.mode!=='menu')toMenu('online');}}});
   setInterval(()=>{if(!online()||loading||state.hold>900)return;if(!['play','pause','won','over'].includes(state.mode))return;const go=state.mode==='play'||state.mode==='won';net.state({p:state.dist*10,x:state.x,y:state.y,vx:state.vx,vy:state.vy,v:go?state.speed:0,hp:state.hp/state.maxHp,sh:state.sh/state.maxSh,dead:state.respawn>0,b:state.boostT>0});},80);
   return net;}
 // people take the places of the computer rivals; between two messages each ship flies on by itself
-function netRace(){const l=net.others();race.start(1,l.map(p=>({id:p.id,name:p.name,ship:p.ship,paint:p.paint,col:COLORS[net.list.indexOf(p)%6]})));
+function netRace(){const l=net.others();race.start(1,l.map(p=>({id:p.id,name:p.name,ship:p.ship,paint:p.paint,flame:p.flame,col:COLORS[net.list.indexOf(p)%6]})));
   const all=net.list.map(p=>p.id),me=all.indexOf(net.id);state.x=(me-(all.length-1)/2)*6;
   race.list.forEach(k=>{k.p=0;k.v=0;k.x=(all.indexOf(k.id)-(all.length-1)/2)*6;k.y=0;k.sh=1;k.net=(k,dt)=>{const p=net.list.find(q=>q.id===k.id),s=p&&p.s;if(!p){k.active=false;return;}if(!s)return;
     if(s.fresh){s.fresh=false;s.age=0;}else s.age=(s.age||0)+dt;const live=s.age<1;k.active=!s.dead;k.sh=s.sh;k.v=live?s.v:0;const e=1-Math.exp(-7*dt),far=Math.abs(s.p-k.p)>140;
     if(live){s.p+=s.v*dt;s.x+=s.vx*dt;s.y+=s.vy*dt;}if(far){k.p=s.p;k.x=s.x;k.y=s.y;}else{k.p+=k.v*dt;k.p+=(s.p-k.p)*e;k.x+=(s.x-k.x)*e;k.y+=(s.y-k.y)*e;}k.vx=s.vx;k.vy=s.vy;if(k.hit>0&&false)k.hit-=dt;};});}
-function netResult(n,pay,title){const run=state.run,mine=net.mine,rows=net.list.map(p=>({name:p.name,rating:p.rating,me:p.id===net.id,time:p.id===net.id?state.time:p.done||0}));
-  const others=rows.filter(r=>!r.me).map(r=>({rating:r.rating,won:r.time>0&&r.time<state.time})),old=rating;rating=newRating(rating,others);store.set('rating',rating);const place=1+others.filter(o=>o.won).length,win=PRIZE[place-1]+pay,src='Online race, '+MAPS[mapKey].name;rewards.add(src,{credits:win});
+// this ship is at the finish. The places are known at once among friends without a server; with one, its clock decides when everybody is there
+function netResult(pay){const run=state.run;run.pay=pay;run.fin=state.time;
   const lg=log[shipType]||(log[shipType]={f:0,km:0});lg.f++;lg.km+=state.dist/100;store.set('log',log);
-  $('overWhy').textContent='Online race';$('final').textContent=['1st place','2nd place','3rd place','4th place','5th place','6th place'][place-1];$('final').style.color='';$('overBest').textContent=`${MAPS[mapKey].name} · ${mmss(state.time)} · Rating ${rating} (${rating>=old?'+':''}${rating-old})`;earned({credits:win});$('overStars').innerHTML='';
-  $('nextM').style.display=$('again').style.display='none';$('back').className='go';$('back').innerHTML=icon('race')+'Back to the room';net.update();
-  setTimeout(()=>{if(state.run===run&&state.mode==='won'){setScreen('over');if(place<4)rewards.reveal({credits:win},$('final').textContent,'It is in your inbox');}},1700);}
-let copied=0;
-function renderOnline(){const E=$('onBox');if(!E||screenId!=='online'&&!(net&&net.on))return;const N=net,web=location.protocol.startsWith('http')&&!/claude/.test(location.hostname);
+  if(net.served){overText('Finish','Waiting for the others',MAPS[mapKey].name+' · '+mmss(state.time));$('earned').innerHTML='';overButtons();setTimeout(()=>{if(state.run===run&&state.mode==='won'&&screenId!=='over')setScreen('over');},1500);return;}
+  const t=p=>p.id===net.id?run.fin:p.done||0,rows=[...net.list].sort((a,b)=>(t(b)>0)-(t(a)>0)||t(a)-t(b)).map((p,i)=>({...p,place:i+1,time:t(p),delta:0}));netTable(rows,net.id);net.update();}
+function overText(a,b,c){$('overWhy').textContent=a;$('final').textContent=b;$('final').style.color='';$('overBest').textContent=c;$('overStars').innerHTML='';}
+function overButtons(){$('nextM').style.display='none';$('again').style.display=cfg.rated&&state.run.table?'':'none';$('again').className='go';$('back').className=cfg.rated?'ghost':'go';$('back').innerHTML=icon(cfg.rated?'home':'race')+(cfg.rated?'Menu':'Back to the room');}
+function netTable(rows,id){if(!cfg.online||state.mode==='menu')return;const run=state.run,me=rows.find(r=>r.id===id);if(!me||run.table)return;run.table=true;const late=state.mode==='play';
+  if(late){state.mode='won';state.boostT=0;lock.visible=false;release();run.pay=Math.floor(state.score/20)+state.gems;}
+  const win=(me.time||!net.served?PRIZE[me.place-1]:0)+(run.pay||0),prize={credits:win};rewards.add('Online race, '+MAPS[mapKey].name,prize);
+  const show=()=>{if(state.run!==run||state.mode!=='won')return;overText(cfg.rated?'Rated race':'Online race',PLACES[me.place-1],MAPS[mapKey].name+(me.time?' · '+mmss(me.time):'')+(cfg.rated?` · Rating ${me.rating} (${me.delta>=0?'+':''}${me.delta})`:''));earned(prize);overButtons();
+    $('overRows').innerHTML=rows.map(r=>`<div class="${r.id===id?'me':''}"><b>${r.place}</b><span data-raw>${esc(r.name)}</span><em>${r.time?mmss(r.time):'—'}</em>${cfg.rated?`<i class="${r.delta<0?'dn':''}">${r.delta>=0?'+':''}${r.delta}</i>${r.id===id||!r.pid?'<s></s>':`<button data-report="${r.pid}" aria-label="Report this name">${icon('flag')}</button>`}`:''}</div>`).join('');
+    if(screenId!=='over')setScreen('over');if(me.place<4&&rows.length>me.place)rewards.reveal(prize,PLACES[me.place-1],'It is in your inbox');cloud.on&&cfg.rated&&cloud.sync();};
+  if(screenId==='over'||late)show();else setTimeout(show,1500);}
+let copied=0,onMode='rated',top={at:0,list:null,place:0};
+async function loadTop(){if(!cloud.on||Date.now()-top.at<20000)return;top.at=Date.now();try{const d=await cloud.call('board');Object.assign(top,{list:d.top,place:d.place});}catch(e){top.at=0;}renderOnline();}
+const nameBox=()=>`<input id="onName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Pilot" aria-label="Your name" value="${esc(pilot)}">`;
+function nameWatch(){const e=$('onName');if(!e)return;e.oninput=()=>{pilot=e.value;store.set('pilot',cleanName(pilot)===pilot.trim()?pilot:cleanName(pilot));};
+  e.onchange=async()=>{const n=cleanName(e.value);if(badName(n)){pilot=cloud.on?cloud.me.name:'';store.set('pilot',pilot);e.value=pilot;return pop2('This name cannot be used');}pilot=n==='Pilot'?'':n;store.set('pilot',pilot);if(cloud.on&&cloud.me.name!==n)try{await cloud.call('name',{name:n});top.at=0;loadTop();}catch(x){pop2(cloud.why(x.message));}};}
+function renderOnline(){const E=$('onBox');if(!E||screenId!=='online')return;const N=net,web=location.protocol.startsWith('http')&&!/claude/.test(location.hostname),f=document.activeElement;
+  if(f&&(f.id==='onName'||f.id==='onCode')&&!(N&&(N.on||N.busy||N.error)))return; // do not take the field away from someone who is typing
+  $('onT').textContent=onMode==='rated'?'Online race':'Race with friends';E.className=onMode;
+  if(onMode==='rated')return renderRated(E,N);
   if(!N||!N.on){const typed=$('onCode')?$('onCode').value:store.get('room','');
-    E.innerHTML=`<div class="pnl"><h3>Your name</h3><input id="onName" maxlength="12" autocomplete="off" spellcheck="false" placeholder="Pilot" value="${esc(pilot)}"><p>Rating <b>${rating}</b></p></div>
+    E.innerHTML=`<div class="pnl"><h3>Your name</h3>${nameBox()}<p>Races with friends do not change the rating.</p></div>
       <div class="pnl"><h3>New room</h3><p>You get a code. Send it to your friends, up to six can race.</p><button class="go" data-on="create" ${N&&N.busy?'disabled':''}>Create a room</button></div>
       <div class="pnl"><h3>Join friends</h3><input id="onCode" class="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="CODE" value="${esc(cleanCode(typed))}"><button class="go" data-on="join" ${N&&N.busy?'disabled':''}>Join</button></div>
       <p class="msg">${esc(N&&(N.busy||N.error)||(/claude/.test(location.hostname)?'Online play works from the web link of the game, not from this page.':''))}</p>`;
-    $('onName').oninput=e=>{pilot=e.target.value;store.set('pilot',cleanName(pilot)===pilot.trim()?pilot:cleanName(pilot));};$('onCode').oninput=e=>{e.target.value=cleanCode(e.target.value);};return;}
-  if(!MAPS[N.map])return;const me=N.mine||{};
-  E.innerHTML=`<div class="pnl wide"><div class="room"><span>Room code</span><b>${N.code}</b>${web?`<button class="ghost" data-on="share">${copied>Date.now()?'Copied':'Send the link'}</button>`:''}</div>
-      ${N.list.map((p,j)=>`<div class="who"><i style="background:${COLORS[j%6]}"></i><b>${esc(p.name)}${p.id===N.id?' (you)':''}</b><span>${SHIPS[p.ship].name}</span><em>${p.rating}</em><u class="${p.ready||p.id==='h'?'ok':''}">${p.id==='h'?'Host':p.ready?'Ready':'Not ready'}</u></div>`).join('')}</div>
+    nameWatch();$('onCode').oninput=e=>{e.target.value=cleanCode(e.target.value);};return;}
+  if(!MAPS[N.map])return;const me=N.mine||{},boss=N.served?N.boss:'h';
+  E.innerHTML=`<div class="pnl wide"><div class="room"><span>Room code</span><b data-raw>${N.code}</b>${web?`<button class="ghost" data-on="share">${copied>Date.now()?'Copied':'Send the link'}</button>`:''}</div>
+      ${N.list.map((p,j)=>`<div class="who"><i style="background:${COLORS[j%6]}"></i><b><span data-raw>${esc(p.name)}</span>${p.id===N.id?' <small>(you)</small>':''}</b><span>${SHIPS[p.ship].name}</span><u class="${p.ready||p.id===boss?'ok':''}">${p.id===boss?'Host':p.ready?'Ready':'Not ready'}</u></div>`).join('')}</div>
     <div class="pnl"><h3>Track</h3><div class="trk" style="--im:url(${new URL(`assets/th/sky_${N.map}.jpg`,document.baseURI).href})"><b>${MAPS[N.map].name}</b></div>
-      ${N.isHost?`<div class="btns"><button class="sq" data-on="map" data-d="-1" aria-label="Previous track">${icon('back')}</button><button class="sq" data-on="map" data-d="1" aria-label="Next track">${icon('next')}</button><button class="go" data-on="start" ${N.canStart()?'':'disabled'}>Start</button></div><p>${N.list.length<2?'Waiting for friends':N.canStart()?'Everyone is ready':'Waiting until everyone is ready'}</p>`
+      ${N.leads?`<div class="btns"><button class="sq" data-on="map" data-d="-1" aria-label="Previous track">${icon('back')}</button><button class="sq" data-on="map" data-d="1" aria-label="Next track">${icon('next')}</button><button class="go" data-on="start" ${N.canStart()?'':'disabled'}>Start</button></div><p>${N.list.length<2?'Waiting for friends':N.canStart()?'Everyone is ready':'Waiting until everyone is ready'}</p>`
         :`<button class="go" data-on="ready">${me.ready?'Cancel':'I am ready'}</button><p>${me.ready?'The host starts the race':'Press when you are ready'}</p>`}
       <button class="ghost" data-on="ship">${icon('next')}${SHIPS[shipType].name}</button></div>`;}
+// ---- rated races: who I am, looking for a race, the table of the season ----
+function renderRated(E,N){
+  if(!cloud.has){E.innerHTML=`<div class="pnl soon"><h3>Rated races open soon</h3><p>The game looks for real people of your level, keeps the time by its own clock and counts the rating. Six leagues, a new season every month, diamonds at the end of each.</p>${ladder(0)}<p>Until then you can race friends by a room code or five computer rivals.</p><div class="btns"><button class="go" data-race="friends">${icon('seats')}With friends</button><button class="ghost" data-race="bots">${icon('bot')}Against bots</button></div></div>`;return;}
+  const m=cloud.me||{rating:1000,games:0,wins:0},err=N&&N.error,look=N&&N.busy,sec=look?(Date.now()-N.since)/1000|0:0,end=Math.max(1,Math.ceil((seasonEnd(cloud.now())-cloud.now())/864e5));
+  E.innerHTML=`<div class="pnl"><h3>Pilot</h3>${nameBox()}<div class="rk">${leagueBadge(m.rating)}<b>${m.rating}</b></div><p>${m.games?`${m.games} races, ${m.wins} won`:'No races this season yet'}</p><button class="ghost" data-on="ship">${icon('next')}${SHIPS[shipType].name}</button></div>
+    <div class="pnl mid2">${look?`<div class="seek"><i></i><i></i>${icon('globe')}</div><h3>${N.on||!N.waiting?'Pilots found':'Looking for pilots of your rating…'}</h3><p>${N.on||!N.waiting?'The race is being prepared':`<span id="qT">${sec}</span> s · ${N.waiting} in the queue`}</p>${sec>=25&&N.waiting?`<p class="msg2">Few pilots are online now. You can race the bots.</p><button class="ghost" data-race="bots">${icon('bot')}Against bots</button>`:''}<button class="ghost" data-on="stop">Cancel</button>`
+      :`<h3>Rated race</h3><p>All ships are equal here: the third level of every part. Only skill decides.</p><p>First race of the day: +2 diamonds. The season ends in ${end} days.</p>${err?`<p class="msg2">${esc(err)}</p>`:!cloud.up?'<p class="msg2">No connection with the server yet.</p>':''}<button class="go big" data-on="find" ${cloud.on?'':'disabled'}>${icon('play')}Find a race</button><button class="ghost" data-on="leagues">${icon('league')}Leagues</button>`}</div>
+    <div class="pnl"><h3>Best of the season${top.place?` <small>you: ${top.place}</small>`:''}</h3><div class="tb">${(top.list||[]).map((p,i)=>`<div class="${p.id===cloud.id?'me':''}"><b>${i+1}</b><span data-raw>${esc(p.name)}</span>${icon('league').replace('class="ic ',`style="color:${league(p.rating).col}" class="ic `)}<em>${p.rating}</em>${p.id===cloud.id?'<s></s>':`<button data-report="${p.id}" aria-label="Report this name">${icon('flag')}</button>`}</div>`).join('')||`<p>${top.list?'Nobody has raced this month. Be the first.':'…'}</p>`}</div></div>`;nameWatch();}
+setInterval(()=>{if(screenId!=='online'||onMode!=='rated'||!net||!net.busy||!net.waiting)return;const s=(Date.now()-net.since)/1000|0;if(s===25)renderOnline();else if($('qT'))$('qT').textContent=s;},1000);
+async function report(id){if(!await ask('Report this name?','Use it for rude names. A name with several reports is replaced.','Report'))return;try{await cloud.call('report',{about:id,why:'name'});pop2('Thank you. The report is sent');}catch(e){pop2(cloud.why(e.message));}}
 function onlineClick(d){const N=getNet(),names=Object.keys(MAPS);snd.init();
-  if(d.on==='create')N.create(mapKey);if(d.on==='join')N.join($('onCode').value);if(d.on==='ready')N.ready(!N.mine.ready);if(d.on==='start')N.start();
+  if(d.on==='find')N.find();if(d.on==='stop')N.leave();if(d.on==='leagues')return ask('Leagues',ladder(cloud.me.rating)+'<p>At the end of a month every pilot with five races gets the diamonds of the league. Then half of the distance to 1000 is lost and a new season starts.</p>','Got it',true);if(d.on==='create')N.create(mapKey);if(d.on==='join')N.join($('onCode').value);if(d.on==='ready')N.ready(!N.mine.ready);if(d.on==='start')N.start();
   if(d.on==='map')N.setMap(names[(names.indexOf(N.map)+ +d.d+names.length)%names.length]);if(d.on==='ship'){swapShip(1);N.update();renderOnline();}
   if(d.on==='share'){const url=location.origin+location.pathname+'?room='+N.code,ok=()=>{copied=Date.now()+2500;renderOnline();setTimeout(renderOnline,2600);};if(navigator.share&&COARSE)navigator.share({title:'Space Guardians',text:tr('Race me in Space Guardians'),url}).catch(()=>{});else if(navigator.clipboard)navigator.clipboard.writeText(url).then(ok).catch(()=>{});}}
-function toMenu(id='home'){if(cfg.mode==='endless'&&state.run.map&&state.run.map!==mapKey&&MAPS[state.run.map]){mapKey=state.run.map;enterMap();}state.mode='menu';siege.stop();works.stop();noFar();holes.forEach(h=>{h.t=0;h.g.visible=false;});$('count').innerHTML='';fx.clear();foes.clear();booms=[];lock.visible=false;missiles.forEach(b=>b.m.visible=false);bolts.forEach(b=>b.m.visible=false);mapLight();camera.up.set(0,1,0);mountShip(shipType);shipRoot.visible=true;picks.clear();race.stop();boss.hide();tutor.stop();track.show(false);sky.turn(0,0);$('hud').classList.remove('race');$('jump').style.opacity=0;planet.hide();clearWreck();rocks.forEach(k=>{k.active=false;k.m.visible=false;});renderMenus();setScreen(id);if(cfg.online){cfg={mode:'race'};if(net&&net.on)net.back();renderOnline();}}
+function toMenu(id='home'){if(equal){equal=false;def=stats(shipType);}if(cfg.mode==='endless'&&state.run.map&&state.run.map!==mapKey&&MAPS[state.run.map]){mapKey=state.run.map;enterMap();}state.mode='menu';siege.stop();works.stop();noFar();holes.forEach(h=>{h.t=0;h.g.visible=false;});$('count').innerHTML='';fx.clear();foes.clear();booms=[];lock.visible=false;missiles.forEach(b=>b.m.visible=false);bolts.forEach(b=>b.m.visible=false);mapLight();camera.up.set(0,1,0);mountShip(shipType);shipRoot.visible=true;picks.clear();race.stop();boss.hide();tutor.stop();track.show(false);sky.turn(0,0);$('hud').classList.remove('race');$('jump').style.opacity=0;planet.hide();clearWreck();rocks.forEach(k=>{k.active=false;k.m.visible=false;});renderMenus();setScreen(id);if(cfg.online){const rated=cfg.rated;cfg={mode:'race'};if(net&&net.on)rated?net.leave():net.back();renderOnline();}}
 
 // ================= MENUS =================
 setTimeout(()=>snd.get('ui'),1500);setTimeout(()=>snd.get('fly'),4000);
@@ -780,16 +822,53 @@ const LOOPS=['m_menu','m_flight','m_battle','m_race','siren','engine','sprint','
 function openSounds(){snd.init();for(const g of['ui','fly','land','base'])snd.load(g);
   $('sndList').innerHTML=Object.entries(SOUNDS).map(([g,l])=>`<h3>${g}</h3><div>${Object.entries(l).map(([k,n])=>`<button data-play="${k}">${n}<small></small></button>`).join('')}</div>`).join('');}
 async function hear(b){const n=b.dataset.play;if(n.startsWith('m_'))await snd.load('m'+n.slice(2));const all=snd.takes(n);if(!all)return;const i=b.take=((b.take??-1)+1)%all,long=LOOPS.includes(n)||n.startsWith('amb_');snd.stop('test');snd.play(n,{take:i,exact:true,force:true,dur:n.startsWith('m_')?14:long?5:0,tag:'test',v:long?.6:1});b.lastChild.textContent=all>1?`${i+1} of ${all}`:'';}
-// ---- once a day ----
-const daily=()=>store.get('daily',{n:0,day:''}),canClaim=()=>daily().day!==today();
-const rewards=makeRewards({$,store,snd,bank:g=>give(g),change(){badge();if(screenId==='inbox')rewards.render();}});
+// ---- diamonds. With an account the server keeps them; what still waits in the inbox is not shown as spendable yet ----
+const rewards=makeRewards({$,store,snd,bank:g=>give(g),change(){badge();wallet();if(screenId==='inbox')rewards.render();}});
+const cloud=makeCloud({store,hello:()=>({name:pilot||'Pilot',gems:gems+(rewards.sum().gems||0),items:owned}),made(){rewards.noGems();gems=0;store.set('gems',0);},
+  change(){wallet();renderDaily();if(cloud.on&&cloud.me.name&&!pilot&&cloud.me.name!=='Pilot'){pilot=cloud.me.name;store.set('pilot',pilot);}if(state.mode==='menu'){if(screenId==='shopS')renderShop();if(screenId==='online')renderOnline();if(screenId==='rsel')renderRsel();if(screenId==='garage')renderPaint();if(screenId==='settings')options.render();}},
+  letters(l){let paid=null;for(const m of l){rewards.add(m.src,m.g);if(m.src==='Purchase')paid=m.g;}if(paid)rewards.reveal(paid,'Thank you!','It is in your inbox');},
+  lost(){pop2(cloud.why('sign'));}});
+cloud.skus=['gems_100','gems_550','gems_1200','gems_2500','gems_6500','starter_1','card_30'];
+const gemsNow=()=>cloud.on?Math.max(0,cloud.me.gems-(rewards.sum().gems||0)):gems,hasItem=id=>cloud.on?cloud.me.items.includes(id):owned.includes(id);
 function badge(){const n=rewards.count;$('inboxB').dataset.n=n>99?'99+':n;$('inboxB').classList.toggle('num',n>0);}
-function give(g){credits+=g.credits||0;gems+=g.gems||0;parts+=g.parts||0;store.set('credits',credits);store.set('gems',gems);store.set('parts',parts);wallet();}
-function renderDaily(){const d=daily(),can=canClaim(),at=d.n%7,left=shot.left();$('giftB').classList.toggle('dot',can);$('shotB').disabled=!left;$('shotB').classList.toggle('dot',left>0);$('shotS').textContent=left?`${left} left`:'Tomorrow';
-  $('days').innerHTML=GIFTS.map((g,i)=>{const got=can?i<at:at===0?true:i<at;return `<div class="day${can&&i===at?' now':''}${got?' got':''}"><small>Day ${i+1}</small><div>${giftIcons(g)}</div>${got?icon('ok'):''}</div>`;}).join('');
-  $('claim').disabled=!can;$('claim').textContent=can?'Take '+giftText(GIFTS[at]):'Next gift tomorrow';}
-const shot=makeShot({canvas:$('shotC'),store,flush:g=>rewards.add('Gravity Shot',g),finish(g){if(screenId!=='shot')return;if(!Object.keys(g).length){setScreen('home');pop2('No prize today. New probes tomorrow');return;}rewards.add('Gravity Shot',g);rewards.reveal(g,'Gravity Shot','It is in your inbox',()=>{if(screenId==='shot')setScreen('home');});},pos:e=>{const z=+$('menus').style.zoom||1;return{x:cx(e)/z,y:cy(e)/z};},view:()=>{const z=+$('menus').style.zoom||1;return[VW/z,VH/z];},
+function give(g){credits+=g.credits||0;if(!cloud.on)gems+=g.gems||0;parts+=g.parts||0;store.set('credits',credits);store.set('gems',gems);store.set('parts',parts);wallet();}
+let paying=false;async function pay(what){const G=GOODS[what];if(paying)return null;if(gemsNow()<G.cost){pop2('Not enough diamonds');no();return null;}
+  if(!cloud.on){gems-=G.cost;if(G.item){owned.push(what);store.set('owned',owned);}give({credits:G.credits,parts:G.parts});return{};}
+  paying=true;try{const g=await cloud.spend(what);give(g);return g;}catch(e){pop2(cloud.why(e.message));no();return null;}finally{paying=false;}}
+let askEnd=null;function ask(title,text,yes='Yes',only=false){if(askEnd)askEnd(false);$('askT').textContent=title;$('askP').innerHTML=text;$('askY').innerHTML=yes;$('askN').style.display=only?'none':'';$('ask').classList.remove('hide');return new Promise(f=>askEnd=v=>{askEnd=null;$('ask').classList.add('hide');f(v);});}
+$('askY').onclick=()=>askEnd&&askEnd(true);$('askN').onclick=()=>askEnd&&askEnd(false);$('ask').addEventListener('pointerdown',e=>{if(e.target.id==='ask'&&askEnd)askEnd(false);});
+// ---- the calendar: one small gift for each date, a new one at midnight ----
+function calNow(){const day=cloud.day();if(cloud.on){const m=cloud.me;return{day,d:m.day.slice(0,7)===day.slice(0,7)?m.cal:[],claimed:m.day===day&&m.claimed};}
+  const c=store.get('cal',{m:'',d:[],last:''});return{day,d:c.m===day.slice(0,7)?c.d:[],claimed:c.last>=day&&Date.parse(c.last)-Date.parse(day)<40*864e5};}
+function renderDaily(){const c=calNow(),left=shot.left(),v=calView(c.day,c.d,c.claimed);$('giftB').classList.toggle('dot',!c.claimed);$('shotB').disabled=!left;$('shotB').classList.toggle('dot',left>0);$('shotS').textContent=left?`${left} left`:'Tomorrow';
+  $('days').innerHTML=v.days;$('dayMarks').innerHTML=v.marks;$('claim').disabled=c.claimed||paying;$('claim').textContent=c.claimed?'Taken':'Take '+giftText(gift(+c.day.slice(8)));dayClock();}
+const dayClock=()=>{$('dayT').textContent=calNow().claimed?'Next gift in '+hms(cloud.left()):'Changes in '+hms(cloud.left());};
+let dayWas='';setInterval(()=>{const d=cloud.day();if(d!==dayWas){const first=!dayWas;dayWas=d;if(!first){renderDaily();cloud.sync();}}if(screenId==='daily')dayClock();},1000);
+async function claimDay(){const c=calNow();if(c.claimed||paying)return;snd.init();let got;
+  if(cloud.on){paying=true;$('claim').disabled=true;try{got=(await cloud.call('claim')).got;}catch(e){pop2(cloud.why(e.message));if(e.message==='taken')cloud.sync();}finally{paying=false;}if(!got)return renderDaily();}
+  else{const n=+c.day.slice(8),d=[...c.d,n],mark=MARKS[d.length];store.set('cal',{m:c.day.slice(0,7),d,last:c.day});got=[{src:'Daily gift',g:gift(n)},...(mark?[{src:`${d.length} gifts this month`,g:mark}]:[])];}
+  const all={};for(const r of got){rewards.add(r.src,r.g);for(const k in r.g)all[k]=(all[k]||0)+r.g[k];}rewards.reveal(all,'Daily gift','It is in your inbox');renderMenus();}
+function shotPay(g){const{gems:n=0,...rest}=g;if(cloud.on&&n){rewards.add('Gravity Shot',rest);cloud.shot(n).catch(()=>{});}else rewards.add('Gravity Shot',g);}
+const shot=makeShot({canvas:$('shotC'),store,today:()=>cloud.day(),flush:shotPay,finish(g){if(screenId!=='shot')return;if(!Object.keys(g).length){setScreen('home');pop2('No prize today. New probes tomorrow');return;}shotPay(g);rewards.reveal(g,'Gravity Shot','It is in your inbox',()=>{if(screenId==='shot')setScreen('home');});},pos:e=>{const z=+$('menus').style.zoom||1;return{x:cx(e)/z,y:cy(e)/z};},view:()=>{const z=+$('menus').style.zoom||1;return[VW/z,VH/z];},
   note(msg,left){$('shotN').textContent=left?`${left} left`:'No probes left';$('shotH').textContent=left?'Pull the probe back and let go. Gravity bends its path.':'Come back tomorrow for three more.';if(msg){snd.play(msg.includes('!')?'gift':'denied');renderMenus();}}});
+// ---- the shop ----
+let shTab='gems';
+function renderShop(){document.querySelectorAll('[data-sh]').forEach(b=>b.classList.toggle('on',b.dataset.sh===shTab));$('shBox').innerHTML=shopView({tab:shTab,cloud,flame,busy:paying,has:hasItem});}
+async function buyGood(k){const G=GOODS[k];if(gemsNow()<G.cost){pop2('Not enough diamonds');no();shTab='gems';return renderShop();}if(!await ask('Exchange?',`${giftIcons({[G.credits?'credits':'parts']:G.credits||G.parts})} ${icon('next')} ${icon('gem')} ${G.cost}`.replace(/^(.*) (<svg.*?<\/svg>) (.*)$/,'$3 $2 $1'),'Exchange'))return;const p=pay(k);renderShop();if(await p){snd.play('buy');rewards.reveal({credits:G.credits,parts:G.parts},'Done','');}renderMenus();renderShop();}
+async function wearFlame(k){const id='flame:'+k;if(k!=='blue'&&!hasItem(id)){if(gemsNow()<GOODS[id].cost){pop2('Not enough diamonds');return no();}if(!await ask('Buy this flame?',`${FLAMES[k].name}: ${icon('gem')} ${GOODS[id].cost}`,'Buy'))return;const p=pay(id);renderShop();if(!await p)return renderShop();snd.play('buy');}
+  flame=k;store.set('flame',k);mountShip(shipType);renderMenus();renderShop();}
+async function buyPack(sku){if(paying)return;paying=true;renderShop();try{await cloud.buy(sku);}catch(e){pop2(cloud.why(e.message));}finally{paying=false;renderShop();}}
+function renderRsel(){$('rRate').innerHTML=cloud.on?leagueBadge(cloud.me.rating)+cloud.me.rating:cloud.has?'':'Soon';}
+// ---- the account, in Settings ----
+const acc={show:false,saved:false};
+async function account(id){try{
+    if(id==='privacy')return void window.open(PRIVACY,'_blank','noopener');
+    if(id==='show')acc.show=!acc.show;
+    else if(id==='sync')await cloud.sync();else if(id==='fresh')await cloud.fresh();
+    else if(id==='save'){await cloud.save(2);acc.saved=true;setTimeout(()=>{acc.saved=false;options.render();},2500);}
+    else if(id==='restore'){const c=$('acCode').value;if(c.replace(/[^a-z0-9]/gi,'').length<16)return pop2('The code has 16 signs');if(!await ask('Bring back this account?',cloud.on?'The account that is on this device now stays only under its own recovery code.':'The old device will be signed out.','Restore'))return;await cloud.restore(c);location.reload();return;}
+    else if(id==='delete'){if(!await ask('Delete the account?','Diamonds, rating, purchases and the saved copy are erased at once. Nobody can bring them back.','Delete'))return;await cloud.erase();acc.show=false;}
+  }catch(e){pop2(cloud.why(e.message));}options.render();}
 // ---- the "?" ----
 let cxTab='ships',cxId='scout';
 function openCodex(tab,id){cxTab=tab;cxId=id;cxBack=screenId;renderCodex();setScreen('codex');}let cxBack='home';
@@ -804,10 +883,10 @@ const starRow=n=>`<span class="stars">${[1,2,3].map(i=>icon('star',i<=n?'on':'')
 function shipStats(t,small){const a=stats(t),row=(i,n,key,v,max,txt)=>`${icon(i)}<span class="bar" role="img" aria-label="${n} ${txt}, limit ${at(t,key,5).toFixed(1)}"><s style="width:${at(t,key,5)/max*100}%"></s><u style="width:${v/max*100}%"></u><i style="width:${at(t,key,0)/max*100}%"></i></span><span>${txt}</span>`;
   return `<div class="sn">${row('engine','Speed','speed',a.speed,1.5,km(a.speed)+' km/s')}${row('turn','Turning','turn',a.handle,1.65,Math.round(a.handle*100))}${row('cannon','Firepower','power',a.power,26,a.power.toFixed(0)+'/s')}${row('hull','Hull','hull',a.hp,250,a.hp)}${row('shield','Shield','shield',a.shield,105,a.shield)}</div>
   <div class="sc3"><span aria-label="Rockets ${a.missiles}">${icon('rack')}${a.missiles}</span><span aria-label="Cargo slots ${a.cargo}">${icon('cargo')}${a.cargo}</span><span aria-label="Seats ${a.seats}">${icon('seats')}${a.seats}</span></div>`;}
-let gTab='upg',tryPaint=null;const wallet=()=>{for(const [c,v] of [['credits',credits],['gemsN',gems],['partsN',parts]])document.querySelectorAll('.'+c).forEach(e=>e.textContent=v.toLocaleString());};
-const paintNow=()=>paintOf[shipType]||'classic',hasPaint=k=>!PAINTS[k].gem||owned.includes(k);
+let gTab='upg',tryPaint=null;const wallet=()=>{for(const [c,v] of [['credits',credits],['gemsN',gemsNow()],['partsN',parts]])document.querySelectorAll('.'+c).forEach(e=>e.textContent=v.toLocaleString());};
+const paintNow=()=>paintOf[shipType]||'classic',hasPaint=k=>!PAINTS[k].gem||hasItem('paint:'+k);
 function renderPaint(){const cur=tryPaint||paintNow();$('paints').innerHTML=Object.entries(PAINTS).filter(([,q])=>!q.hide).map(([k,q])=>`<button class="pt${k===cur?' on':''}" data-paint="${k}"><i style="background:linear-gradient(115deg,${q.sw[0]} 52%,${q.sw[1]} 52% 82%,${q.sw[2]} 82%)"></i><b>${q.name}</b><small>${k===paintNow()?'On the ship':hasPaint(k)?'Yours':icon('gem')+q.gem}</small></button>`).join('')+
-  `<div class="ptb">${cur===paintNow()?`<p>${PAINTS[cur].name} is on your ${SHIPS[shipType].name}.</p>`:hasPaint(cur)?`<button class="go" data-wear="${cur}">Paint the ship</button>`:gems>=PAINTS[cur].gem?`<button class="go" data-wear="${cur}">Buy for ${PAINTS[cur].gem} diamonds</button>`:`<p>You need ${PAINTS[cur].gem-gems} more diamonds. Daily gifts and Gravity Shot give them.</p>`}</div>`;}
+  `<div class="ptb">${cur===paintNow()?`<p>${PAINTS[cur].name} is on your ${SHIPS[shipType].name}.</p>`:hasPaint(cur)?`<button class="go" data-wear="${cur}">Paint the ship</button>`:gemsNow()>=PAINTS[cur].gem?`<button class="go" data-wear="${cur}">Buy for ${PAINTS[cur].gem} diamonds</button>`:`<button class="ghost" data-go="shop">${icon('gem')}You need ${PAINTS[cur].gem-gemsNow()} more diamonds</button>`}</div>`;}
 function renderUpg(){$('gTitle').textContent=SHIPS[shipType].name;wallet();renderPaint();
   $('upg').classList.toggle('off',gTab!=='upg');$('paints').classList.toggle('off',gTab!=='paint');$('gStat').classList.toggle('off',gTab!=='upg');document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===gTab));$('partB').classList.toggle('on',usePart&&parts>0);$('partB').disabled=!parts;
   $('upg').innerHTML=UPG.map(([id,name,key,f=v=>v])=>{const L=lvl(shipType,id),c=UPG_COST[L],part=usePart&&parts>0,no=L>=5||!part&&credits<c,t=shipType,now=key?f(at(t,key,L)):Math.round(SHIPS[t].warpTime*(1-.08*L))+' s',nx=key?f(at(t,key,Math.min(5,L+1))):Math.round(SHIPS[t].warpTime*(1-.08*Math.min(5,L+1)))+' s';return `<button class="ur${no?'':' can'}" data-buy="${id}" ${no?'disabled':''}>${icon(id)}<b>${name}</b><small>${now}${L<5&&nx!==now?` <em>→ ${nx}</em>`:''}</small><span class="pips">${[0,1,2,3,4].map(i=>`<i class="${i<L?'on':''}"></i>`).join('')}</span><strong>${L>=5?'Limit':part?'1 part':c.toLocaleString()}</strong></button>`;}).join('');
@@ -831,23 +910,31 @@ function renderMenus(){renderDif();
   const ids=Object.keys(MAPS),pages=Math.ceil(ids.length/3);mPage=clamp(mPage,0,pages-1);$('mPg').textContent=`${mPage+1} / ${pages}`;$('mPrev').disabled=!mPage;$('mNext').disabled=mPage===pages-1;
   $('mGrid').innerHTML=ids.slice(mPage*3,mPage*3+3).map(k=>`<div class="col"><h3 style="background-image:url(assets/th/sky_${k}.jpg)">${MAPS[k].name}</h3>${MISSIONS.map((m,i)=>m.map!==k?'':open(i)?`<button class="mc${mstars(m.id)?'':' new'}" data-m="${i}">${icon(m.type)}<b>${m.name}</b>${starRow(mstars(m.id))}</button>`:`<button class="mc lock" disabled>${icon('lock')}<b>${m.name}</b>${starRow(0)}</button>`).join('')}</div>`).join('');
   $('bGrid').innerHTML=BATTLES.map((m,i)=>`<button class="sc bt" data-b="${i}" style="--im:url(${new URL(`assets/th/battle_${m.type}.jpg`,document.baseURI).href})"><b>${icon(m.type)}${m.type==='defend'?'Defend':'Attack'}</b><span>${m.type==='defend'?'Protect the citadel of '+PLANETS[m.to]+' from five waves':'Break the shield and bring down the pirate fortress'}</span>${starRow(mstars(m.id))}</button>`).join('');
-  $('secT').textContent=pick==='race'?'Race':'Endless';$('onB').style.display=pick==='race'?'':'none';
+  $('secT').textContent=pick==='race'?'Race against bots':'Endless';$('sectors').querySelector('header .sq').dataset.go=pick==='race'?'rsel':'home';renderRsel();
   $('sGrid').innerHTML=Object.entries(MAPS).map(([k,m])=>{const b=pick==='race'?raceBest[k]&&'Best place '+raceBest[k]:best[shipType+'/'+k]&&'Best '+best[shipType+'/'+k].toLocaleString();return `<button class="sc" data-map="${k}" style="--im:url(${new URL(`assets/th/sky_${k}.jpg`,document.baseURI).href})"><b>${m.name}</b>${b?`<em>${b}</em>`:''}</button>`;}).join('');
   renderDaily();badge();
   showMeter();}
 function showBrief(m){briefM=m;const n=mstars(m.id);$('briefBox').innerHTML=`<div class="bh">${icon(m.type)}<div><h2>${m.name}</h2><span>${GOAL[m.type](m)}${m.time?' in '+mmss(m.time):''}</span></div></div>${m.from?`<div class="route"><i class="pl ${m.from}"></i>${PLANETS[m.from]}<u></u>${PLANETS[m.to]}<i class="pl ${m.to}"></i></div>`:''}<p>${m.text}</p>${m.type==='deliver'&&m.load?`<p class="cg">${icon(LOADS[m.load].icon)}${CARGO[m.load].rule}</p>`:''}
   <div class="cd"><div class="crit">${[m.siege?'Win the battle':'Complete the mission',STAR2(m),STAR3[m.type]].map((t,i)=>`<div class="${n>i?'on':''}">${icon('star')}${t}</div>`).join('')}</div><div class="dfr"><span>Difficulty</span><div class="seg dif"></div></div></div><div class="btns"><button class="go" data-fly>${icon('play')}Launch · <span id="briefPay">${Math.round(m.pay*DIFF[diff].pay)}</span> credits</button><button class="ghost" data-go="${m.siege?'battles':'missions'}">${icon('back')}Back</button></div>`;renderDif();setScreen('brief');}
 function swapShip(d){tryPaint=null;const k=Object.keys(SHIPS);shipType=k[(k.indexOf(shipType)+d+k.length)%k.length];store.set('ship',shipType);mountShip(shipType);renderMenus();}
+async function wearPaint(k){const t=shipType;if(!hasPaint(k)){if(!await ask('Buy this paint?',`${PAINTS[k].name}: ${icon('gem')} ${PAINTS[k].gem}`,'Buy')||!await pay('paint:'+k))return;}paintOf[t]=k;store.set('paint',paintOf);tryPaint=null;if(shipType===t){mountShip(t);flashAt(shipRoot.position,6,PAINTS[k].sw[0]);}snd.play('buy');renderMenus();}
 $('menus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;
   if(d.play)hear(b);
   else if(d.take)rewards.take(+d.take);
   else if(b.id==='inAll')rewards.takeAll();
   else if(d.on)onlineClick(d);
-  else if('leave' in d){if(net&&net.on)net.leave();else setScreen('sectors');}
+  else if('leave' in d){if(net&&net.on)net.leave();else{if(net&&net.busy)net.leave();setScreen('rsel');renderRsel();}}
+  else if(d.race){if(net&&net.busy)net.leave();if(d.race==='bots'){pick='race';renderMenus();setScreen('sectors');}else{if(net&&!net.on)net.error='';onMode=d.race==='online'?'rated':'friends';setScreen('online');renderOnline();if(cloud.has&&!cloud.up)cloud.sync();if(onMode==='rated')loadTop();}}
+  else if(d.sh){shTab=d.sh;renderShop();}
+  else if(d.pack)buyPack(d.pack);
+  else if(d.good)buyGood(d.good);
+  else if(d.flame)wearFlame(d.flame);
+  else if('paints' in d){gTab='paint';tryPaint=null;renderUpg();setScreen('garage');}
+  else if(d.report)report(d.report);
   else if(d.dif){options.set('diff',d.dif);const n=$('briefPay');if(n&&briefM)n.textContent=Math.round(briefM.pay*DIFF[diff].pay);}
   else if('train' in d){store.get('tut',null)==null&&store.set('tut',false);go({mode:'train',map:'abyss'});}
   else if('skip' in d){store.set('tut',false);setScreen('home');}
-  else if(d.go){if(d.go==='galaxy')renderGalaxy();if(d.go==='garage'){tryPaint=null;renderUpg();}if(d.go==='shot')shot.open();if(d.go==='sounds')openSounds();if(d.go==='inbox')rewards.render();if(d.go==='settings')openSettings();else setScreen(d.go);if(d.go==='online')renderOnline();}
+  else if(d.go){if(d.go==='galaxy')renderGalaxy();if(d.go==='garage'){tryPaint=null;renderUpg();}if(d.go==='shot')shot.open();if(d.go==='sounds')openSounds();if(d.go==='inbox')rewards.render();if(d.go==='shop'){shTab='gems';renderShop();}if(d.go==='daily')renderDaily();if(d.go==='settings')openSettings();else setScreen(d.go==='shop'?'shopS':d.go);if(d.go==='online')renderOnline();}
   else if(d.ask){const now=d.ask==='ships'?shipType:d.ask==='planets'?dest||loc:mapKey;openCodex(d.ask,now);}
   else if(d.cx){cxTab=d.cx;cxId=d.cx==='ships'?shipType:d.cx==='planets'?loc:mapKey;renderCodex();}
   else if(d.cid){cxId=d.cid;renderCodex();}
@@ -855,7 +942,7 @@ $('menus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.tab){gTab=d.tab;tryPaint=null;renderUpg();if(mounted!==shipType+paintNow())mountShip(shipType);}
   else if('part' in d){usePart=!usePart;renderUpg();}
   else if(d.paint){tryPaint=d.paint;mountShip(shipType,tryPaint);renderPaint();}
-  else if(d.wear){const k=d.wear;if(!hasPaint(k)){if(gems<PAINTS[k].gem)return;gems-=PAINTS[k].gem;owned.push(k);store.set('gems',gems);store.set('owned',owned);}paintOf[shipType]=k;store.set('paint',paintOf);tryPaint=null;mountShip(shipType);flashAt(shipRoot.position,6,PAINTS[k].sw[0]);snd.play('buy');renderMenus();}
+  else if(d.wear)wearPaint(d.wear);
   else if(d.pg){mPage+=+d.pg;renderMenus();}
   else if(d.mode==='galaxy'){renderGalaxy();setScreen('galaxy');}
   else if(d.planet){if(d.planet!==loc){dest=d.planet;renderGalaxy();}}
@@ -864,6 +951,7 @@ $('menus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   else if(d.mode==='battles')setScreen('battles');
   else if(d.b)showBrief(BATTLES[d.b]);
   else if(d.mode==='mission'){const nx=MISSIONS.find(m=>!mstars(m.id));if(nx){mPage=Object.keys(MAPS).indexOf(nx.map)/3|0;renderMenus();}setScreen('missions');}
+  else if(d.mode==='race'){renderRsel();setScreen('rsel');}
   else if(d.mode){pick=d.mode;renderMenus();setScreen('sectors');}
   else if(d.map)go({mode:pick,map:d.map});
   else if(d.m)showBrief(MISSIONS[d.m]);
@@ -872,9 +960,9 @@ $('menus').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 // on press, not on click: some browsers drop the click that comes right after a drag
 $('btnEd').addEventListener('pointerdown',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(d.lay)lay={name:d.lay,size:lay.size};else if(d.size)lay.size=clamp(lay.size+d.size*.1,.7,1.5);else return;saveLay();});
 $('prev').onclick=()=>swapShip(-1);$('nextS').onclick=()=>swapShip(1);
-$('claim').onclick=()=>{if(!canClaim())return;const q=daily(),g=GIFTS[q.n%7];store.set('daily',{n:q.n+1,day:today()});snd.init();rewards.add(`Daily gift, day ${q.n%7+1}`,g);rewards.reveal(g,'Daily gift','It is in your inbox');renderMenus();};
+$('claim').onclick=claimDay;
 // every button of the menus answers with a small sound of its own kind; the ones that already ring for a purchase stay out of it
-$('menus').addEventListener('pointerup',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.disabled)return no();if(d.buy||d.wear||d.play||b.id==='claim')return;
+$('menus').addEventListener('pointerup',e=>{const b=e.target.closest('button');if(!b)return;const d=b.dataset;if(b.disabled)return no();if(d.buy||d.wear||d.good||d.play||b.id==='claim')return;
   snd.play(b.id==='prev'||b.id==='nextS'?'ship':b.id==='back'||b.id==='quit'||'cxOut' in d||d.go==='home'?'back':d.pg?'slide':d.tab||d.cx||d.cid||b.closest('#settings')&&!d.act||d.paint||d.planet||d.load||'part' in d||d.lay||d.size||d.dif?'tab':'click');});
 async function fullScreen(){try{if(document.fullscreenElement)await document.exitFullscreen();else{await document.documentElement.requestFullscreen();await screen.orientation.lock('landscape');}}catch(e){}setTimeout(layout,300);}
 // ---- settings: what each of them does ----
@@ -901,8 +989,9 @@ function optionDone(id){
   else if(id==='sounds'){openSounds();setScreen('sounds');}
   else if(id==='fs')fullScreen();
   else if(id==='vFx'||id==='vMain')snd.play('boom',{v:.8});
+  else if(id.startsWith('acc:'))account(id.slice(4));
   else if(id==='reset'){lay={name:'split',size:1};saveLay();}
-  else if(id==='erase'){try{for(const k of Object.keys(localStorage))if(k.startsWith('sg-')&&!['sg-opt','sg-lay'].includes(k))localStorage.removeItem(k);}catch(e){}location.reload();}}
+  else if(id==='erase'){try{for(const k of Object.keys(localStorage))if(k.startsWith('sg-')&&!['sg-opt','sg-lay','sg-acct','sg-me','sg-mailSeen','sg-shotOwe','sg-shot','sg-cal'].includes(k))localStorage.removeItem(k);}catch(e){}location.reload();}}
 const openSettings=()=>{setScreen('settings');options.open($('settings'),state.mode==='pause');};
 $('setBack').onclick=()=>setScreen(state.mode==='pause'?'paused':'home');$('pSet').onclick=openSettings;options.bind($('settings'));
 function showKeys(){for(const [id,k] of Object.entries({bBrake:'KeyX',bBoost:'Space',bFire:'KeyF',bMissile:'KeyQ',bSpike:'KeyE',bWarp:'KeyR',bSprint:'ShiftLeft',bMine:'KeyC'}))$(id).querySelector('kbd').textContent=options.label(k);['KeyW','KeyA','KeyS','KeyD'].forEach((k,i)=>$('keys').querySelectorAll('kbd')[i].textContent=options.label(k));}
@@ -916,6 +1005,12 @@ const spin={y:2.6,x:0,vy:.4,idle:9,id:null,px:0,py:0,t:0};
 $('menus').addEventListener('pointerdown',e=>{if(!['home','garage','codex'].includes(e.target.id)&&e.target.id!=='cxPic')return;Object.assign(spin,{id:e.pointerId,px:cx(e),py:cy(e),vy:0,t:performance.now()});});
 addEventListener('pointermove',e=>{if(spin.id!==e.pointerId)return;const dx=cx(e)-spin.px,dy=cy(e)-spin.py,k=5.2/Math.max(300,VH),n=performance.now(),dt=Math.max(4,n-spin.t)/1000;spin.px+=dx;spin.py+=dy;spin.t=n;spin.y+=dx*k;spin.x=clamp(spin.x+dy*k*.7,-.75,1.05);spin.vy+=(clamp(dx*k/dt,-9,9)-spin.vy)*.5;});
 for(const n of['pointerup','pointercancel'])addEventListener(n,e=>{if(spin.id!==e.pointerId)return;spin.id=null;spin.idle=0;if(performance.now()-spin.t>90)spin.vy=0;});
+
+// ---- the back button of the phone or the browser: one step back inside the game, never straight out of it ----
+function goBack(){if(askEnd){askEnd(false);return true;}const R=$('reveal');if(R.classList.contains('on')){R.dispatchEvent(new PointerEvent('pointerdown'));return true;}if(busy)return true;
+  if(screenId==='revive'){noRevive();return true;}if(screenId===null){pauseGame();return true;}if(screenId==='paused'){resumeGame();return true;}if(screenId==='home')return false;
+  const S=$(screenId),b=screenId==='over'?$('back'):S.querySelector('[data-skip],header .sq,.ghost[data-go]')||S.querySelector('.go[data-go]');if(b)b.click();return true;}
+{let armed=false,out=0;const arm=()=>{if(!armed){armed=true;try{history.pushState({sg:1},'');}catch(e){}}};addEventListener('pointerup',arm);addEventListener('popstate',()=>{if(!armed)return;armed=false;if(goBack())arm();else{pop2('Press back again to leave');clearTimeout(out);out=setTimeout(arm,2600);}});}
 
 // ================= LOOP =================
 const tmp=new THREE.Vector3(),tmp2=new THREE.Vector3();
@@ -936,7 +1031,8 @@ let loading=false;
 let last=0,even=1/60;
 function tick(now){requestAnimationFrame(tick);if(opt.limit&&last&&now-last<1000/opt.limit-3)return;pollPad();const raw=last&&now?Math.max(0,(now-last)/1000):1/60;last=now||0;if(loading){even=1/60;return;}
   even=Math.abs(raw-even)<even*.45?even+(raw-even)*.15:raw;watchFps(raw);meter(raw);
-  if(state.mode!=='pause'){if(state.slowmo>0)state.slowmo-=raw;step(Math.min(even,.05)*(state.slowmo>0?.32:1));beds();}else snd.beds({});
+  if(online()){state.slowmo=0;let t=Math.min(Math.abs(raw-even)<.02?even:raw,1);while(t>0){step(Math.min(t,.05));t-=.05;}beds();} // a race against people never slows down: a missed frame is made up
+  else if(state.mode!=='pause'){if(state.slowmo>0)state.slowmo-=raw;step(Math.min(even,.05)*(state.slowmo>0?.32:1));beds();}else snd.beds({});
   if(!lost)draw();}
 // The road bends only in the picture: before a frame is drawn, everything ahead is moved to where the bend puts it, and put back afterwards.
 const moved=[],mx=[],my=[];function shift(o){const z=o.position.z;if(!o.visible||z>-1)return;moved.push(o);mx.push(o.position.x);my.push(o.position.y);o.position.x+=bend.x(z);o.position.y+=bend.y(z);}
@@ -992,7 +1088,7 @@ function steer(){let ix=clamp((keys.KeyD||keys.ArrowRight?1:0)-(keys.KeyA||keys.
 const sprinting=()=>!!(gp.sprint||keys.ShiftLeft||keys.ShiftRight||state.sprint);
 const tx=(id,v)=>{const e=$(id);if(e._v!==v){e._v=v;e.textContent=v;}},wd=(id,v)=>{const e=$(id);v=Math.round(v*200)/200;if(e._w!==v){e._w=v;e.style.transform=`scaleX(${v})`;}};
 // ---- what every kind of flight shares: countdown, recharging, the look of the ship, the numbers on the screen ----
-function countdown(dt){if(!(state.hold>0))return;if(state.hold>900)return;const a=Math.ceil(state.hold);state.hold-=dt;const b=Math.max(0,Math.ceil(state.hold));if(a!==b){tickCount(b);if(!b){const r=state.run;setTimeout(()=>{if(state.run===r)tickCount(-1);},750);}}state.speed=0;if(state.run.mode==='race'&&state.hold<3)state.shake=Math.max(state.shake,.12+(3-state.hold)*.05);}
+function countdown(dt){if(!(state.hold>0))return;if(state.hold>900)return;const a=Math.ceil(state.hold);state.hold=online()?Math.max(0,(raceAt-performance.now())/1000):state.hold-dt;const b=Math.max(0,Math.ceil(state.hold));if(a!==b){tickCount(b);if(!b){const r=state.run;setTimeout(()=>{if(state.run===r)tickCount(-1);},750);}}state.speed=0;if(state.run.mode==='race'&&state.hold<3)state.shake=Math.max(state.shake,.12+(3-state.hold)*.05);}
 function recharge(dt){for(const k in state.pw)if(state.pw[k]>0)state.pw[k]-=dt;
   if(state.comboT>0&&(state.comboT-=dt)<=0)state.combo=0;
   if(state.boostT>0)state.boostT-=dt;else state.boost=Math.min(1,state.boost+dt/6);
@@ -1024,10 +1120,10 @@ function flightHud(dt){
 function step(dt){
   if(siege.on)return warStep(dt);
   if(state.run.phase==='land'&&state.mode!=='menu'){T+=dt;landStep(dt);return;}
-  T+=dt;const playing=state.mode==='play';const world=playing?(state.pw.slow>0?.5:1)*(act('bend')?.75:1):1,others=world*(playing&&act('bend')?.3:1); // others: rocks, pirates and rivals as they move by themselves
+  T+=dt;const playing=state.mode==='play';const world=playing&&!online()?(state.pw.slow>0?.5:1)*(act('bend')?.75:1):1,others=world*(playing&&act('bend')?.3:1); // others: rocks, pirates and rivals as they move by themselves
   if(playing)countdown(dt);
   if(playing&&state.hold<=0){
-    state.time+=dt;runTick(dt);if(state.mode!=='play')return;
+    state.time=online()?(performance.now()-raceAt)/1000:state.time+dt;runTick(dt);if(state.mode!=='play')return;
     if(state.stun>0)state.stun-=dt;
     const free=state.respawn>0?0:state.stun>0?.15:1;
     const [ix,iy]=steer();
@@ -1038,7 +1134,7 @@ function step(dt){
     if(race.on&&state.respawn<=0)raceTick(dt,world);
     if(!state.run.phase&&planet.front<SP0-20)events(dt);
     recharge(dt);
-    const want=(state.target+Math.min(state.time*.42,60)*def.speed)*(state.respawn>0||state.brake?0:(state.boostT>0?2.15:act('phase')?1.7:sprinting()?1.35:1)*(race.on?state.road:1)*(boss.on?.8:1));
+    const want=(state.target+Math.min(state.time*.42,60)*def.speed)*(state.respawn>0||state.brake?0:(state.boostT>0?2.15:act('phase')?1.7:online()&&act('bend')?1.4:sprinting()?1.35:1)*(race.on?state.road:1)*(boss.on?.8:1));
     if(state.respawn>0&&(state.respawn-=dt)<=0)respawn();
     state.speed+=(want-state.speed)*Math.min(1,dt*(state.brake?4.5:2.2));if(state.brake&&state.speed<.4)state.speed=0;
     state.dist+=state.speed*world*dt*.1;state.score+=state.speed*world*dt*.1;
@@ -1146,6 +1242,6 @@ addEventListener('resize',layout);addEventListener('orientationchange',()=>setTi
 applyLay();layout();
 for(const k of['bloom','bright','fxs','btnA','aim','binds','vMain'])applyOption(k,opt[k]);
 mountShip(shipType);
-Promise.all([loadMaps(),modelsReady]).then(()=>{if(!MAPS[mapKey])mapKey=Object.keys(MAPS)[0];renderMenus();return enterMap();}).then(()=>{if(store.get('tut',null)==null&&!Object.keys(log).length&&state.mode==='menu')setScreen('hello');{const c=cleanCode(new URLSearchParams(location.search).get('room'));if(c.length===5){pick='race';renderMenus();setScreen('online');renderOnline();$('onCode').value=c;}}$('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),400);});
-window.__sg={getNet,LANG,setLang,tr,options,opt,gp,steer,get cfg(){return cfg;},get rating(){return rating;},siege,boss,track,bend,draw,tutor,raceTick,zoneJump,doMine,DIFF,get mapKey(){return mapKey;},get busy(){return busy;},set diff(v){diff=v;},BATTLES,snd,beds,doSpike,doWarp,doBoost,doBrake,fire,collide,foeOn,conclude,warmAll,act,holes,works,stats,batches,spin,get dyn(){return dyn;},fx,foes,shot,ORBIT,explode,shipHit,hurt,doMissile,setScreen,openCodex,give,missiles,PAINTS,go,land,decor,race,planet,MISSIONS,state,start,step,rocks,picks,camera,rig,scene,composer,renderer,onPower,shipRoot,setMap:async k=>{mapKey=k;await enterMap();},setShip:k=>{shipType=k;mountShip(k);},SHIPS,MAPS,set:(s,m)=>{shipType=s;mapKey=m;}};
+Promise.all([loadMaps(),modelsReady]).then(()=>{if(!MAPS[mapKey])mapKey=Object.keys(MAPS)[0];renderMenus();cloud.sync();cloud.clock();return enterMap();}).then(()=>{if(store.get('tut',null)==null&&!Object.keys(log).length&&state.mode==='menu')setScreen('hello');{const c=cleanCode(new URLSearchParams(location.search).get('room'));if(c.length===5){onMode='friends';setScreen('online');renderOnline();$('onCode').value=c;}}$('loading').style.opacity=0;setTimeout(()=>$('loading').remove(),400);});
+window.__sg={getNet,LANG,setLang,tr,options,opt,gp,steer,get cfg(){return cfg;},cloud,rewards,get rating(){return cloud.on?cloud.me.rating:1000;},get flame(){return flame;},get equal(){return equal;},goBack,pay,ask,get gems(){return gemsNow();},get credits(){return credits;},siege,boss,track,bend,draw,tutor,raceTick,zoneJump,doMine,DIFF,get mapKey(){return mapKey;},get busy(){return busy;},set diff(v){diff=v;},BATTLES,snd,beds,doSpike,doWarp,doBoost,doBrake,fire,collide,foeOn,conclude,warmAll,act,holes,works,stats,batches,spin,get dyn(){return dyn;},fx,foes,shot,ORBIT,explode,shipHit,hurt,doMissile,setScreen,openCodex,give,missiles,PAINTS,go,land,decor,race,planet,MISSIONS,state,start,step,rocks,picks,camera,rig,scene,composer,renderer,onPower,shipRoot,setMap:async k=>{mapKey=k;await enterMap();},setShip:k=>{shipType=k;mountShip(k);},SHIPS,MAPS,set:(s,m)=>{shipType=s;mapKey=m;}};
 requestAnimationFrame(tick);

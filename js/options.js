@@ -34,13 +34,15 @@ export const TABS=[
     yes('sound','All sound'),num('vMain','Volume',0,100,5),
     num('vFx','Effects',0,100,5),num('vMus','Music',0,100,5),
     num('vAmb','Engine and nature',0,100,5),num('vUi','Buttons and menus',0,100,5),
-    act('sounds','Sound check','Listen','sound',{menu:true})]]];
+    act('sounds','Sound check','Listen','sound',{menu:true})]],
+  ['account','Account',[]]]; // drawn by shop.js
 const ALL=TABS.flatMap(t=>t[2]);
 // the keys: what the game calls each action, and the key it has at the start
 export const KEYS_=[['KeyW','Up'],['KeyS','Down'],['KeyA','Left'],['KeyD','Right'],['KeyF','Fire'],['KeyQ','Rocket'],['Space','Boost'],['ShiftLeft','Sprint'],['KeyX','Brake'],['KeyE','Ship ability'],['KeyR','Warp jump'],['KeyC','Mine'],['KeyP','Pause']];
 export const keyName=c=>c.replace(/^Key|^Digit/,'').replace('Numpad','Num ').replace(/^(Shift|Control|Alt)(Left|Right)$/,(m,a,b)=>(b==='Right'?'Right ':'')+(a==='Control'?'Ctrl':a)).replace('Arrow','Arrow ');
 
-export function makeOptions({store,coarse,on,rot,did}){
+// extra(): what the Account tab shows
+export function makeOptions({store,coarse,on,rot,did,extra}){
   const mob=coarse,q=store.get('quality',null)||(mob?'medium':'high');
   const DEF={lang:'',diff:'normal',autofire:false,aim:true,autopause:true,tips:true,quality:mob?'medium':'high',...PRESET[mob?'medium':'high'],res:100,auto:true,bloom:100,bright:100,limit:0,
     meter:'off',shake:100,fov:62,sway:true,dist:'normal',hud:100,btnA:100,hurt:true,sens:100,invert:false,dead:10,stick:100,stickAt:'free',sprint:'tap',vib:true,pad:true,
@@ -48,6 +50,7 @@ export function makeOptions({store,coarse,on,rot,did}){
   // choices made before this screen existed are kept
   const old={quality:q,...PRESET[q],diff:store.get('diff','normal'),meter:store.get('meter',false)===true?'full':'off',sound:store.get('sound',true),...(store.get('music',true)?{}:{vMus:0}),...(store.get('amb',true)?{}:{vAmb:0})};
   const opt={...DEF,...old,...store.get('opt',{})};
+  for(const k in DEF)if(typeof opt[k]!==typeof DEF[k]||opt[k]===null)opt[k]=DEF[k];if(!['','kk','ru','en'].includes(opt.lang))opt.lang='';opt.binds=Object.fromEntries(Object.entries(opt.binds).filter(([k,v])=>KEYS_.some(q=>q[0]===k)&&typeof v==='string'));
   for(const r of ALL)if(r.type==='seg'&&!(opt[r.k] in r.o)&&r.k!=='lang')opt[r.k]=DEF[r.k];else if(r.type==='num'&&!(opt[r.k]>=r.min&&opt[r.k]<=r.max))opt[r.k]=DEF[r.k];
   let box=null,tab='game',flight=false,sure=0,wait=null;const save=()=>store.set('opt',opt);
   const set=(k,v)=>{opt[k]=v;const also=[];if(k==='quality'){Object.assign(opt,PRESET[v]);also.push('aa','shadow','fxs');}save();on(k,v);for(const a of also)on(a,opt[a]);};
@@ -59,9 +62,9 @@ export function makeOptions({store,coarse,on,rot,did}){
       :r.type==='num'?`<div class="num"><button data-step="-1" data-n="${r.k}" aria-label="Less">−</button><div class="rng" role="slider" tabindex="0" aria-label="${r.name}" aria-valuemin="${r.min}" aria-valuemax="${r.max}" aria-valuenow="${v}" data-r="${r.k}"><u><i></i></u><s></s></div><button data-step="1" data-n="${r.k}" aria-label="More">+</button><em>${v}${r.unit}</em></div>`
       :`<button class="ghost${r.bad?' bad':''}" data-act="${r.k}"${off?' disabled':''}>${icon(r.ic)}<span>${r.k==='erase'&&sure?'Press again to erase':r.label}</span></button>`;
     return `<div class="set${r.wide?' wide':''}${off?' stop':''}"><span>${r.name}${r.k==='quality'&&custom()?'<small>Changed by hand</small>':off?'<small>Only in the menu</small>':''}</span>${c}</div>`;}
-  function render(el=box){if(!el)return;box=el;const T=TABS.find(t=>t[0]===tab);
-    el.querySelector('.tabs').innerHTML=TABS.map(([id,n])=>`<button data-t="${id}" class="${id===tab?'on':''}">${n}</button>`).join('');
-    el.querySelector('.sets').innerHTML=wait||tab==='binds'?keysView():T[2].filter(shown).map(cell).join('');
+  function render(el=box){if(!el||el===box&&el.contains(document.activeElement)&&document.activeElement.tagName==='INPUT'&&document.activeElement.value)return;box=el;const T=TABS.find(t=>t[0]===tab);
+    el.querySelector('.tabs').innerHTML=TABS.filter(t=>t[0]!=='account'||!flight).map(([id,n])=>`<button data-t="${id}" class="${id===tab?'on':''}">${n}</button>`).join('');
+    el.querySelector('.sets').innerHTML=wait||tab==='binds'?keysView():tab==='account'?extra():T[2].filter(shown).map(cell).join('');
     el.querySelectorAll('.rng').forEach(e=>place(e,opt[e.dataset.r]));}
   function place(e,v){const r=ALL.find(x=>x.k===e.dataset.r),f=(v-r.min)/(r.max-r.min);e.querySelector('i').style.transform=`scaleX(${f})`;e.querySelector('s').style.left=f*100+'%';e.setAttribute('aria-valuenow',v);e.parentNode.querySelector('em').textContent=v+r.unit;}
   const codeOf=k=>opt.binds[k]||k;
@@ -74,6 +77,7 @@ export function makeOptions({store,coarse,on,rot,did}){
       else if(d.v!==undefined){const k=b.parentNode.dataset.k,r=ALL.find(x=>x.k===k);let v=d.v;if(typeof DEF[k]==='number')v=+v;change(k,v);}
       else if(d.yes)change(d.yes,!opt[d.yes]);
       else if(d.n){const r=ALL.find(x=>x.k===d.n);change(r.k,Math.max(r.min,Math.min(r.max,opt[r.k]+d.step*r.step)));did(r.k);}
+      else if(d.acc){did('acc:'+d.acc);return;}
       else if(d.key)wait=d.key;
       else if('keys0' in d){set('binds',{});}
       else if(d.act==='binds')tab='binds';
@@ -93,7 +97,7 @@ export function makeOptions({store,coarse,on,rot,did}){
       if(e.code&&e.code!=='Escape'&&!/^(Arrow|Digit[1-4]$|Meta|F\d)/.test(e.code)){const b={...opt.binds},was=codeOf(k),other=KEYS_.find(([o])=>o!==k&&codeOf(o)===e.code);b[k]=e.code;if(other)b[other[0]]=was;for(const n in b)if(b[n]===n)delete b[n];set('binds',b);}
       render();},true);}
   return{opt,set,render,bind,DEF,
-    open(el,inFlight){flight=inFlight;sure=0;wait=null;if(tab==='binds')tab='controls';render(el);},
+    open(el,inFlight){flight=inFlight;sure=0;wait=null;if(tab==='binds')tab='controls';if(tab==='account'&&inFlight)tab='game';render(el);},
     show(t){tab=t;render();},
     // what the pressed key means to the game
     key(code){const b=opt.binds;for(const k in b)if(b[k]===code)return k;return b[code]?'':code;},

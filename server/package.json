@@ -1,0 +1,7 @@
+{
+  "name": "space-guardians-server",
+  "private": true,
+  "type": "module",
+  "scripts": {"dev": "wrangler dev --var TEST_STORE:1", "deploy": "wrangler deploy", "test": "node test/all.mjs"},
+  "devDependencies": {"wrangler": "^4.77.0"}
+}

@@ -13,6 +13,8 @@ export function makeRewards({$,store,bank,snd,change}){
     add(src,g){g=clean(g);if(!Object.keys(g).length)return false;list.unshift({src,g,at:Date.now()});while(list.length>80){const a=list.pop(),b=list.pop();list.push({src:'Earlier rewards',g:sum([a,b]),at:b.at});}save();return true;},
     take(i){const r=list[i];if(!r)return;list.splice(i,1);bank(r.g);save();snd.play('buy');},
     takeAll(){if(!list.length)return;const g=sum(list),n=list.length;list=[];bank(g);save();api.reveal(g,'All taken',n===1?'1 reward':`${n} rewards`);},
+    // the server has the diamonds already: they leave the list when an account is made
+    noGems(){let n=0;for(const r of list){n+=r.g.gems||0;delete r.g.gems;}list=list.filter(r=>Object.keys(r.g).length);save();return n;},
     render(){const g=sum(list);$('inList').innerHTML=list.length?list.map((r,i)=>`<div class="in"><div class="ig">${giftIcons(r.g).replace(/<\/svg>(?=\d)/g,'</svg>+')}</div><b>${r.src}</b><small>${when(r.at)}</small><button class="ghost" data-take="${i}">Take</button></div>`).join(''):`<p class="none">The inbox is empty. Prizes from races, missions and gifts arrive here.</p>`;
       $('inAll').disabled=!list.length;$('inSum').innerHTML=list.length?giftIcons(g):'';},
     // then: what happens when the picture closes

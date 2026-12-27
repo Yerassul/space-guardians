@@ -284,13 +284,13 @@ Midnight|Түн ортасы|Полночь
 Emerald|Зүмірет|Изумруд
 Ruby|Лағыл|Рубин
 Gold|Алтын|Золото
-Diamond|Гауһар|Алмаз
+Diamond|Алмаз|Алмаз
 On the ship|Кемеде тұр|На корабле
 Yours|Сіздікі|Ваша
 {} is on your {}.|{} бояуы қазір кемеде тұр: {}.|Краска «{}» сейчас на корабле {}.
 Paint the ship|Кемені бояу|Покрасить корабль
-Buy for # diamonds|# гауһарға сатып алу|Купить за # алмазов
-You need # more diamonds. Daily gifts and Gravity Shot give them.|Тағы # гауһар керек. Оны күндік сыйлық пен «Гравитация» береді.|Нужно ещё алмазов: #. Их дают подарки дня и «Гравитация».
+Buy for # diamonds|# алмазға сатып алу|Купить за # алмазов
+You need # more diamonds. Daily gifts and Gravity Shot give them.|Тағы # алмаз керек. Оны күндік сыйлық пен «Гравитация» береді.|Нужно ещё алмазов: #. Их дают подарки дня и «Гравитация».
 Speed|Жылдамдық|Скорость
 Turning|Бұрылу|Поворот
 Firepower|Ату күші|Огневая мощь
@@ -337,12 +337,12 @@ All taken|Бәрі алынды|Всё забрано
 # reward|# сыйлық|Наград: #
 # rewards|# сыйлық|Наград: #
 credits|монета|монет
-diamonds|гауһар|алмазов
+diamonds|алмаз|алмазов
 ship parts|кеме бөлшегі|деталей
 ship part|кеме бөлшегі|деталь
 # credits|# монета|# монет
-# diamonds|# гауһар|алмазы: #
-# diamond|# гауһар|# алмаз
+# diamonds|# алмаз|алмазы: #
+# diamond|# алмаз|# алмаз
 # ship part|# кеме бөлшегі|# деталь
 # ship parts|# кеме бөлшегі|детали: #
 The inbox is empty. Prizes from races, missions and gifts arrive here.|Папка бос. Жарыс, тапсырма мен сыйлықтардың жүлдесі осында түседі.|Здесь пусто. Сюда приходят призы за гонки, задания и подарки.
@@ -361,7 +361,7 @@ Hold Shift, or tap the sprint button, to fly faster for free|Тегін жылд
 Rockets lie next to asteroids. Take them one by one|Зымырандар астероидтардың жанында жатады. Бір-бірлеп жинаңыз|Ракеты лежат рядом с астероидами. Берите по одной
 A near miss gives points and a little shield|Тастың дәл жанынан өтсеңіз, ұпай мен аздап қалқан қосылады|Пролёт впритирку даёт очки и немного щита
 The first rocket breaks a shield, the second the ship|Бірінші зымыран қалқанды, екіншісі кемені бұзады|Первая ракета ломает щит, вторая корабль
-Daily gifts and Gravity Shot give diamonds for new paint|Күндік сыйлық пен «Гравитация» жаңа бояуға гауһар береді|Подарки дня и «Гравитация» дают алмазы на новую краску
+Daily gifts and Gravity Shot give diamonds for new paint|Күндік сыйлық пен «Гравитация» жаңа бояуға алмаз береді|Подарки дня и «Гравитация» дают алмазы на новую краску
 Turrets are built on the free place nearest to your ship|Мұнара кемеңізге ең жақын бос орынға салынады|Башня строится на свободном месте рядом с кораблём
 Shoot the bombers first: one bomb hurts the citadel more than ten bullets|Алдымен бомбалаушыларды атыңыз: бір бомба цитадельге он оқтан көп зиян келтіреді|Сначала бомбардировщики: одна бомба вредит цитадели больше десяти пуль
 Fly through the green light to mend the ship and get rockets|Кемені жөндеп, зымыран алу үшін жасыл жарықтан ұшып өтіңіз|Пролетите сквозь зелёный свет: ремонт и ракеты
@@ -799,4 +799,135 @@ A cradle of new stars. The green light comes from oxygen, the gold from suns tha
 After the last war the broken ships were towed here and forgotten. By most people. Pirates found them useful.|Соңғы соғыстан кейін қираған кемелерді осында сүйреп әкеліп, ұмытып кеткен. Көпшілігі ұмытты. Қарақшыларға олар керек болып шықты.|После последней войны разбитые корабли отбуксировали сюда и забыли. Почти все забыли. Пиратам они пригодились.
 A yellow and a blue sun that pull gas out of each other. In a million years only one will be left. Bets are open.|Бір-бірінен газ тартқан сары және көк күн. Миллион жылдан кейін біреуі ғана қалады. Бәс тігуге болады.|Жёлтое и голубое солнца тянут газ друг у друга. Через миллион лет останется только одно. Ставки принимаются.
 Clouds that rub against each other and never stop flashing. Old pilots count the seconds between the flashes to find their way.|Бір-біріне үйкеліп, жарқылы тоқтамайтын бұлттар. Ескі ұшқыштар жарқылдар арасындағы секундты санап, жол табады.|Облака трутся друг о друга и не перестают сверкать. Старые пилоты считают секунды между вспышками, чтобы найти дорогу.
+Bots or online|Ботпен немесе онлайн|С ботами или онлайн
+Against bots|Боттарға қарсы|Против ботов
+Five computer rivals. Credits, no rating, works offline.|Бес компьютер қарсылас. Монета бар, рейтинг жоқ, интернетсіз жүреді.|Пять компьютерных соперников. Монеты без рейтинга, работает без сети.
+Online|Онлайн|Онлайн
+Race real people for rating and leagues.|Нағыз адамдармен рейтинг пен лига үшін жарыс.|Гонки с живыми людьми за рейтинг и лигу.
+A room with a code, up to six pilots.|Коды бар бөлме, алты ұшқышқа дейін.|Комната с кодом, до шести пилотов.
+Shop|Дүкен|Магазин
+Diamonds|Алмаз|Алмазы
+Exchange|Айырбас|Обмен
+Flames|От түсі|Пламя
+Fly on from this place with a full hull? Once in a flight.|Осы жерден бүтін корпуспен жалғастырасыз ба? Бір ұшуда бір рет.|Лететь дальше с этого места с целым корпусом? Один раз за полёт.
+Fly on for # diamonds|# алмазға жалғастыру|Дальше за # алмазов
+Gift calendar|Сыйлық күнтізбесі|Календарь подарков
+Bronze|Қола|Бронза
+Silver|Күміс|Серебро
+Platinum|Платина|Платина
+Legend|Аңыз|Легенда
+No connection. Try again|Байланыс жоқ. Қайталап көріңіз|Нет связи. Попробуйте ещё раз
+Not enough diamonds|Алмаз жетпейді|Не хватает алмазов
+Already taken today|Бүгінгісі алынған|Сегодня уже получено
+Too often. Try again later|Тым жиі. Кейінірек көріңіз|Слишком часто. Попробуйте позже
+This name cannot be used|Бұл есімді қолдануға болмайды|Это имя использовать нельзя
+There is no such code|Мұндай код жоқ|Такого кода нет
+This account was opened on another device|Бұл аккаунт басқа құрылғыда ашылды|Этот аккаунт открыт на другом устройстве
+This account is closed|Бұл аккаунт жабылған|Этот аккаунт закрыт
+You already have it|Бұл сізде бар|Это у вас уже есть
+Purchases are not open yet|Сатып алу әлі ашылған жоқ|Покупки пока не открыты
+The shop does not answer. The purchase will arrive later|Дүкен жауап бермеді. Сатып алғаныңыз кейін келеді|Магазин не отвечает. Покупка придёт позже
+The payment is still on its way|Төлем әлі өтіп жатыр|Оплата ещё в пути
+This purchase belongs to another account|Бұл сатып алу басқа аккаунтқа тиесілі|Эта покупка сделана для другого аккаунта
+The shop does not know this purchase|Дүкен бұл сатып алуды таппады|Магазин не знает такой покупки
+Something went wrong. Try again|Бірдеңе дұрыс болмады. Қайталап көріңіз|Что-то пошло не так. Попробуйте ещё раз
+Test|Сынақ|Тест
+The race goes on|Жарыс жүріп жатыр|Гонка продолжается
+Nobody can stop a race against people.|Адамдармен жарысты тоқтатуға болмайды.|Гонку с людьми нельзя остановить.
+Nobody can stop a race against people. Leaving now counts as the last place.|Адамдармен жарысты тоқтатуға болмайды. Қазір шықсаңыз, соңғы орын болып саналады.|Гонку с людьми нельзя остановить. Если выйти сейчас, это последнее место.
+The others have left|Қалғандары шығып кетті|Остальные вышли
+Rated race|Рейтингтік жарыс|Рейтинговая гонка
+Race with friends|Достармен жарыс|Гонка с друзьями
+Races with friends do not change the rating.|Достармен жарыс рейтингті өзгертпейді.|Гонки с друзьями не меняют рейтинг.
+Rated races open soon|Рейтингтік жарыс жақында ашылады|Рейтинговые гонки скоро откроются
+The game looks for real people of your level, keeps the time by its own clock and counts the rating. Six leagues, a new season every month, diamonds at the end of each.|Ойын деңгейі сізге жақын адамдарды өзі табады, уақытты сервер санайды, рейтинг есептеледі. Алты лига, ай сайын жаңа маусым, соңында алмаз.|Игра сама найдёт людей вашего уровня, время считает сервер. Шесть лиг, новый сезон каждый месяц, в конце алмазы.
+Until then you can race friends by a room code or five computer rivals.|Оған дейін достарыңызбен бөлме коды арқылы немесе бес ботпен жарыса аласыз.|А пока можно гоняться с друзьями по коду комнаты или с пятью ботами.
+No races this season yet|Бұл маусымда әлі жарыс жоқ|В этом сезоне гонок ещё не было
+# races, # won|# жарыс, # жеңіс|Гонок: #, побед: #
+Pilots found|Ұшқыштар табылды|Пилоты найдены
+Looking for pilots of your rating…|Рейтингі сізге жақын ұшқыштарды іздеу…|Ищем пилотов вашего рейтинга…
+# in the queue|кезекте #|в очереди: #
+The race is being prepared|Жарыс дайындалып жатыр|Гонка готовится
+Few pilots are online now. You can race the bots.|Қазір желіде ұшқыш аз. Боттармен жарыса аласыз.|Сейчас в сети мало пилотов. Можно погоняться с ботами.
+All ships are equal here: the third level of every part. Only skill decides.|Мұнда барлық кеме тең: әр бөлшегі 3-деңгейде. Шеберлік қана шешеді.|Здесь все корабли равны: каждая деталь 3-го уровня. Решает только мастерство.
+First race of the day: +# diamonds. The season ends in # days.|Күннің алғашқы жарысына +# алмаз. Маусымға # күн қалды.|Первая гонка дня: +# алмаза. До конца сезона дней: #.
+No connection with the server yet.|Сервермен байланыс әлі жоқ.|Связи с сервером пока нет.
+Find a race|Жарыс табу|Найти гонку
+Best of the season|Маусым үздіктері|Лучшие сезона
+you: #|сіз: #|вы: #
+Nobody has raced this month. Be the first.|Бұл айда әлі ешкім жарысқан жоқ. Бірінші болыңыз.|В этом месяце ещё никто не гонялся. Будьте первым.
+Report this name?|Бұл есімге шағымданасыз ба?|Пожаловаться на это имя?
+Report this name|Есімге шағымдану|Пожаловаться на имя
+Use it for rude names. A name with several reports is replaced.|Дөрекі есімдерге арналған. Бірнеше шағым түскен есім ауыстырылады.|Это для грубых имён. Имя с несколькими жалобами заменяется.
+Report|Шағымдану|Пожаловаться
+Thank you. The report is sent|Рақмет. Шағым жіберілді|Спасибо. Жалоба отправлена
+Leagues|Лигалар|Лиги
+At the end of a month every pilot with five races gets the diamonds of the league. Then half of the distance to 1000 is lost and a new season starts.|Ай соңында кемінде бес жарысқан ұшқыш лигасының алмазын алады. Сосын рейтинг 1000-ға жарты жолға жақындап, жаңа маусым басталады.|В конце месяца пилоты с пятью гонками получают алмазы своей лиги. Затем рейтинг наполовину приближается к 1000, и начинается новый сезон.
+Thank you!|Рақмет!|Спасибо!
+Season reward: {}|Маусым жүлдесі: {}|Награда сезона: {}
+First online race today|Күннің алғашқы онлайн жарысы|Первая онлайн-гонка дня
+Taken|Алынды|Получено
+Next gift in #:#:#|Келесі сыйлыққа #:#:#|До следующего #:#:#
+Changes in #:#:#|Ауысуына #:#:#|Сменится через #:#:#
+# gifts this month|Осы айда # сыйлық|Подарков за месяц: #
+# gifts|# сыйлық|Подарков: #
+Exchange?|Айырбастайсыз ба?|Обменять?
+Buy this flame?|Осы от түсін аласыз ба?|Купить это пламя?
+Buy this paint?|Осы бояуды аласыз ба?|Купить эту краску?
+Buy|Сатып алу|Купить
+Soon|Жақында|Скоро
+Once|Бір рет|Один раз
+Bring back this account?|Осы аккаунтты қайтарасыз ба?|Вернуть этот аккаунт?
+The old device will be signed out.|Ескі құрылғыдағы аккаунт жабылады.|На старом устройстве аккаунт закроется.
+The account that is on this device now stays only under its own recovery code.|Осы құрылғыдағы қазіргі аккаунт тек өз қалпына келтіру кодымен ашылады.|Нынешний аккаунт этого устройства останется только под своим кодом восстановления.
+The code has 16 signs|Код 16 таңбадан тұрады|В коде 16 знаков
+Restore|Қайтару|Вернуть
+Delete the account?|Аккаунтты жоясыз ба?|Удалить аккаунт?
+Diamonds, rating, purchases and the saved copy are erased at once. Nobody can bring them back.|Алмаз, рейтинг, сатып алғандар мен сақталған көшірме бірден өшеді. Оны ешкім қайтара алмайды.|Алмазы, рейтинг, покупки и сохранённая копия стираются сразу. Вернуть их никто не сможет.
+Delete|Жою|Удалить
+You need # more diamonds|Тағы # алмаз керек|Нужно ещё алмазов: #
+Race against bots|Боттармен жарыс|Гонка с ботами
+This account is searching on another device|Бұл аккаунт басқа құрылғыда жарыс іздеп жатыр|Этот аккаунт ищет гонку на другом устройстве
+This race is over|Бұл жарыс аяқталды|Эта гонка закончилась
+The server stopped this flight: the numbers of the ship were not possible|Сервер ұшуды тоқтатты: кеменің көрсеткіштері мүмкін емес еді|Сервер остановил полёт: показатели корабля были невозможны
+Account|Аккаунт|Аккаунт
+Nebula|Тұмандық|Туманность
+Violet|Күлгін|Фиолетовое
+Blue|Көк|Синее
+Green|Жасыл|Зелёное
+Ice|Мұз|Лёд
+Rose|Қызғылт|Розовое
+Starter pack|Бастау жинағы|Стартовый набор
+300 diamonds, 5 ship parts and the paint Nebula|300 алмаз, 5 бөлшек және «Тұмандық» бояуы|300 алмазов, 5 деталей и краска «Туманность»
+Diamond card|Алмаз картасы|Алмазная карта
+15 diamonds every day, 450 in all|Күн сайын 15 алмаз, барлығы 450|15 алмазов каждый день, всего 450
+For free|Тегін|Бесплатно
+Calendar, Gravity Shot, online races|Күнтізбе, «Гравитация», онлайн жарыс|Календарь, «Гравитация», онлайн-гонки
+The shop of your device takes the payment. The game never sees your card.|Төлемді құрылғыңыздың дүкені қабылдайды. Ойын картаңызды көрмейді.|Оплату принимает магазин вашего устройства. Игра не видит вашу карту.
+Diamond packs open together with the store version of the game. Everything else works now.|Алмаз жинақтары ойынның дүкендегі нұсқасымен бірге ашылады. Қалғаны қазір жұмыс істейді.|Наборы алмазов откроются вместе с версией игры из магазина. Всё остальное работает уже сейчас.
+Upgrades make the ship better in missions. In rated races all ships are equal, so diamonds never buy a win.|Жақсарту тапсырмаларда көмектеседі. Рейтингтік жарыста кемелер тең, сондықтан жеңісті алмазға сатып алу мүмкін емес.|Улучшения помогают в заданиях. В рейтинговых гонках корабли равны, поэтому победу за алмазы не купить.
+Engine flames are for all nine ships. Others see them in online races.|От түсі тоғыз кеменің бәріне жарайды. Онлайн жарыста басқалар да көреді.|Пламя подходит всем девяти кораблям. В онлайн-гонках его видят другие.
+Eight colours for the hull|Корпусқа сегіз түс|Восемь цветов для корпуса
+Open|Ашу|Открыть
+Your progress is kept on this device. Accounts, rating and saving to the server open together with online races.|Прогресс осы құрылғыда сақталады. Аккаунт, рейтинг және серверге сақтау онлайн жарыспен бірге ашылады.|Прогресс хранится на этом устройстве. Аккаунты, рейтинг и сохранение на сервере откроются вместе с онлайн-гонками.
+There is no account on this device now.|Бұл құрылғыда қазір аккаунт жоқ.|На этом устройстве сейчас нет аккаунта.
+Recovery code|Қалпына келтіру коды|Код восстановления
+New account|Жаңа аккаунт|Новый аккаунт
+Connection|Байланыс|Связь
+Try again|Қайталау|Повторить
+Pilot number|Ұшқыш нөмірі|Номер пилота
+Show|Көрсету|Показать
+Write it down. It brings back diamonds and progress on any device.|Жазып алыңыз. Алмаз бен прогресті кез келген құрылғыда қайтарады.|Запишите его. Он вернёт алмазы и прогресс на любом устройстве.
+Move from another device|Басқа құрылғыдан көшіру|Перенести с другого устройства
+Save progress now|Прогресті қазір сақтау|Сохранить прогресс сейчас
+Saved|Сақталды|Сохранено
+Save|Сақтау|Сохранить
+Delete account|Аккаунтты жою|Удалить аккаунт
+Diamonds, rating and purchases are erased for ever.|Алмаз, рейтинг және сатып алғандар біржола өшеді.|Алмазы, рейтинг и покупки стираются навсегда.
+Privacy policy|Құпиялық саясаты|Политика конфиденциальности
+Press back again to leave|Шығу үшін тағы бір рет басыңыз|Нажмите ещё раз, чтобы выйти
+(you)|(сіз)|(вы)
+# days|# күн|# дней
+End the flight|Ұшуды аяқтау|Закончить полёт
+Got it|Түсінікті|Понятно
 `;
